@@ -16,7 +16,7 @@ CLIENT_RE = re.compile(r"^[A-Za-z0-9_-]{15,220}$")
 SUBSCRIPTION_RE = re.compile(r"^I-[A-Z0-9]{6,45}$")
 
 
-def sandbox_settings():
+def sandbox_settings(tier="premium"):
     """Return safe, PUBLIC sandbox settings; keep the client secret on the server."""
     env = os.getenv("VERCEL_ENV", "").strip().lower()
     mode = os.getenv("PAYPAL_MODE", "").strip().lower()
@@ -25,7 +25,10 @@ def sandbox_settings():
                 "message": "PayPal test checkout is disabled outside Sandbox Preview."}
     client_id = os.getenv("PAYPAL_CLIENT_ID", "").strip()
     secret = os.getenv("PAYPAL_CLIENT_SECRET", "").strip()
-    plan_id = os.getenv("PAYPAL_PREMIUM_PLAN_ID", "").strip()
+    if tier not in ("plus", "premium"):
+        raise ValueError("Unknown Sandbox tier.")
+    plan_key = "PAYPAL_PLUS_PLAN_ID" if tier == "plus" else "PAYPAL_PREMIUM_PLAN_ID"
+    plan_id = os.getenv(plan_key, "").strip()
     missing = []
     if not CLIENT_RE.fullmatch(client_id):
         missing.append("PAYPAL_CLIENT_ID (Sandbox)")
@@ -34,12 +37,12 @@ def sandbox_settings():
     if len(os.getenv("ALENAZ_SANDBOX_SESSION_SECRET", "")) < 32:
         missing.append("ALENAZ_SANDBOX_SESSION_SECRET (Preview)")
     if not PLAN_RE.fullmatch(plan_id):
-        missing.append("PAYPAL_PREMIUM_PLAN_ID (Sandbox)")
+        missing.append(plan_key + " (Sandbox)")
     if missing:
         return {"enabled": False, "mode": "sandbox", "missing": missing,
                 "message": "PayPal Sandbox setup is incomplete; no checkout is available yet."}
     return {"enabled": True, "mode": "sandbox",
-            "client_id": client_id, "plan_id": plan_id,
+            "client_id": client_id, "plan_id": plan_id, "tier": tier, "price_usd": "4.99" if tier == "plus" else "9.99",
             "message": "TEST ONLY — PayPal Sandbox. No real charges or Premium entitlement."}
 
 
@@ -56,7 +59,7 @@ def _fetch_json(request):
 
 
 
-def verify_sandbox_plan(client_id, secret, plan_id):
+def verify_sandbox_plan(client_id, secret, plan_id, expected_price="9.99"):
     """Verify the plan exists in this merchant's PayPal Sandbox and matches $9.99/month.
 
     Prevents putting a Live Plan ID (or another merchant's plan) into a test button.
@@ -95,14 +98,14 @@ def verify_sandbox_plan(client_id, secret, plan_id):
     frequency = billing.get("frequency") or {}
     price = (billing.get("pricing_scheme") or {}).get("fixed_price") or {}
     try:
-        correct_price = price.get("currency_code") == "USD" and Decimal(str(price.get("value"))) == Decimal("9.99")
+        correct_price = price.get("currency_code") == "USD" and Decimal(str(price.get("value"))) == Decimal(str(expected_price))
     except (InvalidOperation, TypeError, ValueError):
         correct_price = False
     if (frequency.get("interval_unit") != "MONTH"
             or frequency.get("interval_count") != 1
             or billing.get("total_cycles") != 0
             or not correct_price):
-        raise ValueError("Expected an unlimited $9.99 USD monthly Sandbox plan without a trial.")
+        raise ValueError("Expected an unlimited USD monthly Sandbox plan at the configured price without a trial.")
     return True
 
 
