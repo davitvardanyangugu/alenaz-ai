@@ -21,6 +21,19 @@
     .notice{border:1px solid #685a93;border-radius:13px;padding:15px 16px;background:#2c2849;color:#f7ebff;line-height:1.5}
     .button{margin-top:16px;width:100%;display:block;text-align:center;padding:15px;background:#9281c2;border-radius:13px;color:#fff;font-weight:800;text-decoration:none}
     .muted{font-size:13px}
+    .methods{margin:22px 0 12px}
+    .methods h2{font-size:17px;margin:0 0 12px}
+    .payment-option{display:flex;align-items:center;gap:12px;margin:9px 0;padding:15px;border:1px solid #555d86;border-radius:14px;background:#202944;cursor:pointer;min-height:76px}
+    .payment-option:has(input:checked){border-color:#d2b8ff;background:#302b51;box-shadow:0 0 0 1px #a48dda}
+    .payment-option:focus-within{outline:2px solid #c5aaff;outline-offset:2px}
+    .payment-option input{width:18px;height:18px;flex-shrink:0;accent-color:#c1a4fa}
+    .payment-option strong{display:block;font-size:16px}
+    .payment-option small{display:block;color:#c5cbe0;font-size:12px;margin-top:4px}
+    .payment-option .logo{margin-left:auto;font-size:13px;letter-spacing:-.02em;color:#bcd9ff;font-weight:900;white-space:nowrap}
+    .payment-option .card-icon{margin-left:auto;border:1px solid #8491b7;border-radius:6px;padding:6px 9px;color:#e7ecfd;font-size:19px}
+    .locked-pay{width:100%;margin-top:15px;padding:15px;background:#3c435b;color:#b9c1d6;border:1px solid #59647b;border-radius:13px;font-weight:800;font-size:15px;cursor:not-allowed}
+    .secure{display:flex;align-items:center;gap:8px;font-size:12px;color:#c3cce5;margin-top:12px}
+    @media(max-width:420px){section{padding:20px}.payment-option{padding:13px}.payment-option .logo{font-size:12px}}
   </style>
 </head>
 <body>
@@ -31,9 +44,24 @@
       <h1>Alenaz {{ tier }}</h1>
       <p class="price">${{ price }} <small>USD / month</small></p>
       <div class="notice" role="status"><strong>Payments aren't active yet.</strong> No card details or money are being collected on this page.</div>
-      <p>This is the official Alenaz {{ tier }} subscription page. Secure PayPal checkout will be enabled only after the merchant account has been verified and payment, cancellation, and entitlement checks are tested.</p>
+      <div class="methods" aria-labelledby="payment-methods">
+        <h2 id="payment-methods">Choose how you'd pay</h2>
+        <label class="payment-option">
+          <input type="radio" name="payment-method" value="paypal" checked>
+          <span><strong>Pay with PayPal</strong><small>PayPal account checkout</small></span>
+          <span class="logo" aria-hidden="true">PayPal</span>
+        </label>
+        <label class="payment-option">
+          <input type="radio" name="payment-method" value="card">
+          <span><strong>Credit or debit card</strong><small>Powered by PayPal · subject to merchant eligibility</small></span>
+          <span class="card-icon" aria-hidden="true">▣</span>
+        </label>
+        <button type="button" class="locked-pay" disabled aria-describedby="payment-disabled">Continue to payment · Not available yet</button>
+        <p id="payment-disabled" class="muted">Both payment methods are shown for the upcoming launch. No card information is requested, no PayPal SDK is loaded, and no payment is initiated.</p>
+      </div>
+      <p class="secure">🔒 Real checkout requires a verified merchant, supported payment methods, and successful end-to-end tests.</p>
       <a class="button" href="{{ url_for('home') }}">Back to Alenaz</a>
-      <p class="muted">PayPal Sandbox tests use test funds only. Production billing is currently disabled.</p>
+      <p class="muted">Your test subscriptions run separately in PayPal Sandbox with fake funds. Production billing remains disabled.</p>
     </section>
   </main>
 </body>
