@@ -3,6 +3,9 @@
 (function () {
 "use strict";
 const statusEl = document.getElementById("paypalSandboxStatus");
+const tier = statusEl?.dataset.checkoutTier === "plus" ? "plus" : "premium";
+const tierName = tier === "plus" ? "Plus" : "Premium";
+const price = tier === "plus" ? "4.99" : "9.99";
 const container = document.getElementById("paypalSandboxButton");
 const refreshButton = document.getElementById("paypalSandboxRefresh");
 if (!statusEl || !container) return;
@@ -41,22 +44,22 @@ async function verify(subscriptionID) {
       method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({subscription_id: subscriptionID})
     });
-    if (result.test_premium_active) {
-      status("✓ Sandbox subscription ACTIVE. Your Premium TEST workspace is now unlocked. No real money was charged.");
+    if (tier === "premium" ? result.test_premium_active : result.test_plus_active) {
+      status("✓ Sandbox subscription ACTIVE. Your "+tierName+" TEST workspace is now unlocked. No real money was charged.");
       container.replaceChildren();
       rendered = true;
       window.dispatchEvent(new Event("alenaz:sandbox-entitlement-changed"));
     } else {
       status("PayPal reports: "+(result.status || "PENDING")+
-        ". Premium stays locked until the test subscription becomes ACTIVE. Tap Refresh status in a moment.");
+        ". "+tierName+" stays locked until the test subscription becomes ACTIVE. Tap Refresh status in a moment.");
     }
   } catch(error) { status(error.message || "Could not verify your Sandbox subscription."); }
 }
 async function updateStatus() {
   try {
     const result = await jsonResponse("/api/paypal/sandbox-entitlement", {cache:"no-store"});
-    if (result.test_premium_active) {
-      status("✓ Verified Premium TEST is active for this browser. No real money was charged.");
+    if (tier === "premium" ? result.test_premium_active : result.test_plus_active) {
+      status("✓ Verified "+tierName+" TEST is active for this browser. No real money was charged.");
       container.replaceChildren();
       rendered = true;
       window.dispatchEvent(new Event("alenaz:sandbox-entitlement-changed"));
@@ -73,7 +76,7 @@ async function initialize() {
   if (await updateStatus()) return;
   status("Checking PayPal Sandbox merchant and plan settings…");
   try {
-    const config = await jsonResponse("/api/paypal/sandbox-config", {cache:"no-store"});
+    const config = await jsonResponse("/api/paypal/sandbox-config?tier="+encodeURIComponent(tier), {cache:"no-store"});
     if (!config.enabled) {
       if (config.mode === "sandbox" && Array.isArray(config.missing) && config.missing.length) {
         status("Missing Vercel Preview settings: "+config.missing.join(", ")+". Redeploy after fixing them.");
@@ -90,7 +93,7 @@ async function initialize() {
       style:{shape:"pill",color:"blue",layout:"vertical",label:"subscribe"},
       createSubscription: async function(data,actions) {
         const session = await jsonResponse("/api/paypal/sandbox-start", {
-          method:"POST",headers:{"Content-Type":"application/json"},body:"{}"
+          method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tier})
         });
         if (!session.checkout_ref) throw new Error("Couldn't start a protected test checkout session.");
         return actions.subscription.create({
@@ -105,8 +108,8 @@ async function initialize() {
         }
         return verify(data.subscriptionID);
       },
-      onCancel: () => status("Test checkout canceled. Premium remains locked."),
-      onError: () => status("PayPal Sandbox payment wasn't completed or couldn't be verified. Premium remains locked.")
+      onCancel: () => status("Test checkout canceled. "+tierName+" remains locked."),
+      onError: () => status("PayPal Sandbox payment wasn't completed or couldn't be verified. "+tierName+" remains locked.")
     });
     if (!buttons?.isEligible?.()) {
       status("PayPal test checkout is not supported for this browser or Sandbox buyer.");
@@ -114,7 +117,7 @@ async function initialize() {
     }
     await buttons.render("#paypalSandboxButton");
     rendered = true;
-    status("Test checkout ready · $9.99/month in Sandbox only. Use a PayPal Sandbox PERSONAL buyer account.");
+    status("Test checkout ready · $"+price+"/month in Sandbox only. Use a PayPal Sandbox PERSONAL buyer account.");
   } catch(error) {
     status(error.message || "Unable to prepare PayPal Sandbox checkout.");
   }
