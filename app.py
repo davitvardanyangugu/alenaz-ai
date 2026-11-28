@@ -598,12 +598,12 @@ def add_security_headers(response):
         # No other payment provider or third-party scripting is permitted.
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; base-uri 'self'; object-src 'none'; "
-            "frame-ancestors 'none'; form-action 'self' https://www.paypal.com https://www.sandbox.paypal.com; "
-            "script-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com; "
-            "frame-src https://www.paypal.com https://www.sandbox.paypal.com; "
-            "style-src 'self' 'unsafe-inline' https://www.paypal.com; "
+            "frame-ancestors 'none'; form-action 'self' https://*.paypal.com; "
+            "script-src 'self' 'unsafe-inline' https://*.paypal.com https://*.paypalobjects.com; "
+            "frame-src https://*.paypal.com https://*.paypalobjects.com; "
+            "style-src 'self' 'unsafe-inline' https://*.paypal.com https://*.paypalobjects.com; "
             "img-src 'self' data: https:; "
-            "connect-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://api-m.sandbox.paypal.com"
+            "connect-src 'self' https://*.paypal.com https://*.paypalobjects.com"
         )
     else:
         response.headers["Content-Security-Policy"] = (
