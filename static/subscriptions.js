@@ -41,25 +41,20 @@
       const tier = card.getAttribute("data-preview-card");
       const active = tier === state.plan;
       card.classList.toggle("selected", active);
-      if (tier === "pro") {
-        card.querySelector(".checkout-link").textContent = active ? "View Premium TEST status" : "Subscribe with PayPal (Sandbox)";
+      if (tier === "pro" || tier === "plus") {
+        card.querySelector(".checkout-link").textContent = active ? "View "+planLabel(tier)+" TEST status" : "Subscribe with PayPal (Sandbox)";
         return;
       }
       const button = card.querySelector("button");
       if (!button) return;
-      if (tier === "plus") {
-        button.textContent = "Plus · Coming soon";
-        button.disabled = true;
-      } else {
-        button.textContent = active ? "Current Free plan ✓" : "Free plan";
-        button.disabled = true;
-      }
+      button.textContent = active ? "Current Free plan ✓" : "Free plan";
+      button.disabled = true;
       button.setAttribute("aria-pressed", String(active));
     });
-    $("subCurrentPlan").textContent = state.plan === "pro" ? "PREMIUM TEST ✓" : "FREE";
-    $("subActiveDescription").textContent = state.plan === "pro"
-      ? "PayPal Sandbox subscription verified. Test Premium tools are enabled in this browser; no real payment was made."
-      : "Premium tools are locked until the PayPal Sandbox checkout is approved and verified.";
+    $("subCurrentPlan").textContent = state.plan === "pro" ? "PREMIUM TEST ✓" : state.plan === "plus" ? "PLUS TEST ✓" : "FREE";
+    $("subActiveDescription").textContent = paidPreview()
+      ? "PayPal Sandbox verified "+planLabel(state.plan)+" TEST access for this browser. No real payment was made."
+      : "Plus and Premium tools remain locked until PayPal Sandbox confirms an ACTIVE test subscription.";
     $("subPersona").value = state.persona;
     $("subMemory").value = state.memory;
     $("subAgentName").value = state.agent_name;
@@ -127,10 +122,10 @@
       const response = await fetch("/api/paypal/sandbox-entitlement", {cache:"no-store"});
       if (!response.ok) throw new Error("Unable to check PayPal Sandbox test subscription.");
       const current = await response.json();
-      state.plan = current.test_premium_active === true ? "pro" : "free";
+      state.plan = current.test_premium_active === true ? "pro" : current.test_plus_active === true ? "plus" : "free";
     } catch (error) {
       state.plan = "free";
-      showFeedback("Couldn't verify Premium test access. Try again later.");
+      showFeedback("Couldn't verify Sandbox test access. Try again later.");
     }
     render();
     window.AlenazPremiumLab?.refresh?.();
