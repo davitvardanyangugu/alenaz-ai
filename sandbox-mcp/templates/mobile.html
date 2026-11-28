@@ -20,7 +20,7 @@
     .pill { margin-left:auto; font-size:.71rem; color:#031e1b; font-weight:800; background:var(--mint); padding:6px 9px; border-radius:999px; white-space:nowrap }
     .card { background:linear-gradient(150deg,var(--panel),#182136); border:1px solid var(--line); border-radius:21px; padding:21px; margin-bottom:15px; box-shadow:0 6px 20px rgba(0,0,0,.12) }
     label { display:block; font-weight:600; font-size:.88rem; margin:14px 0 8px; }
-    input[type=password],input[type=text] { width:100%; min-height:51px; background:#0e172a; border:1px solid #53617e; border-radius:12px; color:var(--text); font:inherit; padding:12px 13px; outline-offset:3px }
+    input[type=password],input[type=text],select { width:100%; min-height:51px; background:#0e172a; border:1px solid #53617e; border-radius:12px; color:var(--text); font:inherit; padding:12px 13px; outline-offset:3px }
     input:focus-visible,button:focus-visible,a:focus-visible { outline:3px solid var(--purple); outline-offset:3px }
     button { border:0; border-radius:13px; min-height:49px; padding:11px 16px; width:100%; background:var(--purple); color:#16112b; font:700 .96rem -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; cursor:pointer; margin-top:12px; transition:opacity .14s }
     button:disabled { opacity:.5; cursor:wait }
@@ -87,13 +87,18 @@
     <div id="plan-details" class="detail hidden"></div>
   </section>
   <section class="card">
-    <h2>Create Alenaz Premium</h2>
-    <p>Creates a <strong>$9.99/month</strong> subscription product and plan in <strong>PayPal Sandbox</strong> only. There is no charge to real payment accounts.</p>
+    <h2>Create Alenaz test subscription</h2>
+    <p>Creates a subscription product and plan in <strong>PayPal Sandbox</strong> only. No real payment account is charged.</p>
+    <label for="create-tier">Choose a test plan</label>
+    <select id="create-tier">
+      <option value="plus">Alenaz Plus — $4.99/month</option>
+      <option value="premium">Alenaz Premium — $9.99/month</option>
+    </select>
     <label class="check" for="confirm-create">
       <input id="confirm-create" type="checkbox">
       <span>I approve creating one new <strong>Sandbox test product and plan</strong>.</span>
     </label>
-    <button id="create-btn">Create $9.99 test plan</button>
+    <button id="create-btn">Create selected test plan</button>
     <div id="create-status" class="status" role="status" aria-live="polite"></div>
     <div id="create-result" class="hidden">
       <div id="created-id" class="detail"></div>
@@ -155,30 +160,36 @@
       $("plan-details").classList.remove("hidden");
     });
   });
-  let requestId;
-  try { requestId = sessionStorage.getItem("alenaz-sandbox-create-ref"); } catch (_) {}
-  if (!requestId) {
-    const bytes = new Uint8Array(16);
-    crypto.getRandomValues(bytes);
-    requestId = "alenaz_mobile_" + Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
-    try { sessionStorage.setItem("alenaz-sandbox-create-ref",requestId); } catch (_) {}
+  function creationKey(tier) {
+    const slot = "alenaz-sandbox-create-ref-" + tier;
+    let key;
+    try { key = sessionStorage.getItem(slot); } catch (_) {}
+    if (!key) {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      key = "alenaz_" + tier + "_" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+      try { sessionStorage.setItem(slot, key); } catch (_) {}
+    }
+    return key;
   }
   let createdId="";
   if ($("create-btn")) $("create-btn").addEventListener("click", async () => {
+    const tier = $("create-tier").value;
+    const price = tier === "plus" ? "4.99" : "9.99";
     if (!$("confirm-create").checked) {
       status($("create-status"),"Please check the Sandbox-only confirmation first.", false);
       return;
     }
-    if (!window.confirm("Create a new $9.99/month test subscription plan in PayPal Sandbox? No real money is charged.")) return;
-    await busy($("create-btn"), $("create-status"), "Creating Sandbox product and plan…", async () => {
+    if (!window.confirm("Create a new $" + price + "/month " + tier + " test subscription plan in PayPal Sandbox? No real money is charged.")) return;
+    await busy($("create-btn"), $("create-status"), "Creating " + tier + " Sandbox plan…", async () => {
       const data = await send("/mobile/api/create",{
-        confirm_sandbox_creation:true, idempotency_key:requestId
+        confirm_sandbox_creation:true, tier, idempotency_key:creationKey(tier)
       });
       createdId = data.plan_id || "";
-      status($("create-status"), "✅ Sandbox plan created successfully!",true);
-      $("created-id").textContent = "Plan ID: " + createdId + "\nProduct ID: " + data.product_id + "\nStatus: " + data.status + "\nMonthly price: $9.99 (TEST)";
+      status($("create-status"), "✅ " + tier + " Sandbox plan created successfully!",true);
+      $("created-id").textContent = "Plan ID: " + createdId + "\nProduct ID: " + data.product_id + "\nStatus: " + data.status + "\nMonthly price: $" + price + " (TEST)";
       $("create-result").classList.remove("hidden");
-      // Keep the idempotency reference so double taps/retries cannot create duplicates.
+      // A stable per-tier key makes retries idempotent, including on mobile.
     });
   });
   if ($("copy-btn")) $("copy-btn").addEventListener("click", async () => {
