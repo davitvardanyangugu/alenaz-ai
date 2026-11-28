@@ -171,11 +171,15 @@ def install_mobile_dashboard(app, invoke_tool):
         body = request.get_json(silent=True) or {}
         if body.get("confirm_sandbox_creation") is not True:
             return jsonify({"error": "Confirm Sandbox-only plan creation."}), 400
+        tier = body.get("tier", "premium")
+        if tier not in {"plus", "premium"}:
+            return jsonify({"error": "Choose Plus or Premium."}), 400
         key = body.get("idempotency_key", "")
         if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_-]{12,56}", key):
             return jsonify({"error": "Invalid creation reference."}), 400
         try:
-            result = invoke_tool("create_alenaz_premium_sandbox_plan", {
+            name = "create_alenaz_plus_sandbox_plan" if tier == "plus" else "create_alenaz_premium_sandbox_plan"
+            result = invoke_tool(name, {
                 "confirm_sandbox_creation": True, "idempotency_key": key
             })
         except ValueError as exc:
