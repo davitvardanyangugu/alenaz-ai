@@ -4,14 +4,16 @@ import io
 import json
 import os
 import re
+import secrets
 import time
 from collections import defaultdict, deque
 from pathlib import Path, PurePath
 from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
-from flask import Flask, Response, jsonify, render_template, request, stream_with_context
+from flask import Flask, Response, jsonify, render_template, request, session, stream_with_context
 from openai import OpenAI
+from paypal_sandbox import verify_sandbox_plan, verify_test_subscription
 
 try:
     import keyring
@@ -23,6 +25,11 @@ load_dotenv()
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 app.config["JSON_SORT_KEYS"] = False
+# Signed browser checkout sessions for Sandbox TEST only. No real payments.
+app.secret_key = os.getenv("ALENAZ_SANDBOX_SESSION_SECRET") or None
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = bool(os.getenv("VERCEL_ENV"))
 
 MAX_MESSAGE_CHARS = 12000
 MAX_IMAGE_PROMPT_CHARS = 4000
@@ -563,7 +570,8 @@ def extract_citations(response):
 def reject_cross_origin_api_posts():
     if request.method != "POST" or request.path not in {
         "/api/chat_stream", "/api/search", "/api/image", "/api/ui_translations",
-        "/api/voice/speak", "/api/voice/transcribe"
+        "/api/voice/speak", "/api/voice/transcribe",
+        "/api/paypal/public-sandbox-start", "/api/paypal/public-sandbox-verify"
     }:
         return None
     if request.headers.get("Sec-Fetch-Site") == "cross-site":
@@ -585,14 +593,27 @@ def add_security_headers(response):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), geolocation=(), microphone=(self)"
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; base-uri 'self'; object-src 'none'; "
-        "frame-ancestors 'none'; form-action 'self'; "
-        "script-src 'self'; "
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-        "font-src 'self' https://fonts.gstatic.com; "
-        "img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self'"
-    )
+    if request.path in {"/checkout/plus", "/checkout/premium"}:
+        # PayPal renders its OWN official buttons/eligible card checkout inside its SDK.
+        # No other payment provider or third-party scripting is permitted.
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; base-uri 'self'; object-src 'none'; "
+            "frame-ancestors 'none'; form-action 'self' https://www.paypal.com https://www.sandbox.paypal.com; "
+            "script-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com; "
+            "frame-src https://www.paypal.com https://www.sandbox.paypal.com; "
+            "style-src 'self' 'unsafe-inline' https://www.paypal.com; "
+            "img-src 'self' data: https:; "
+            "connect-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://api-m.sandbox.paypal.com"
+        )
+    else:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; base-uri 'self'; object-src 'none'; "
+            "frame-ancestors 'none'; form-action 'self'; "
+            "script-src 'self'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; "
+            "img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self'"
+        )
     if request.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -602,17 +623,118 @@ def add_security_headers(response):
 def home():
     return render_template("index.html")
 
+# The public website can show PayPal's real hosted SDK in TEST mode only.
+# No real merchant payments, no paid account access, and no Live API endpoints.
+def _public_paypal_sandbox_ready():
+    return (os.getenv("PAYPAL_SANDBOX_PUBLIC_TEST", "") == "enabled"
+            and os.getenv("PAYPAL_MODE", "").lower() == "sandbox"
+            and len(os.getenv("ALENAZ_SANDBOX_SESSION_SECRET", "")) >= 32
+            and bool(app.secret_key))
+
+
+def _public_paypal_settings(tier):
+    if tier not in ("plus", "premium"):
+        raise ValueError("Invalid tier")
+    key = "PAYPAL_PLUS_PLAN_ID" if tier == "plus" else "PAYPAL_PREMIUM_PLAN_ID"
+    plan_id = os.getenv(key, "").strip()
+    client_id = os.getenv("PAYPAL_CLIENT_ID", "").strip()
+    secret = os.getenv("PAYPAL_CLIENT_SECRET", "").strip()
+    price = "4.99" if tier == "plus" else "9.99"
+    if (not _public_paypal_sandbox_ready() or not re.fullmatch(r"P-[A-Z0-9]{12,60}", plan_id)
+            or not re.fullmatch(r"[A-Za-z0-9_-]{15,220}", client_id) or not secret):
+        return {"enabled": False, "sandbox": True, "message":
+                "Official PayPal Sandbox checkout is awaiting verified test account configuration."}
+    return {"enabled": True, "sandbox": True, "client_id": client_id,
+            "plan_id": plan_id, "tier": tier, "price_usd": price}
+
+
 @app.get("/checkout/plus")
 def plus_checkout():
-    """Public plan information only; real and Sandbox payments never execute on Production."""
-    return render_template("plan_checkout_unavailable.html", tier="Plus", price="4.99")
+    return render_template("plan_checkout_unavailable.html", tier="Plus", price="4.99", paypal_tier="plus")
 
 
 @app.get("/checkout/premium")
 def premium_checkout():
-    """Public plan information only; real and Sandbox payments never execute on Production."""
-    return render_template("plan_checkout_unavailable.html", tier="Premium", price="9.99")
+    return render_template("plan_checkout_unavailable.html", tier="Premium", price="9.99", paypal_tier="premium")
 
+
+@app.get("/api/paypal/public-sandbox-config")
+def public_paypal_sandbox_config():
+    tier = request.args.get("tier", "")
+    if tier not in {"plus", "premium"}:
+        return jsonify({"enabled": False, "message": "Invalid tier."}), 400
+    settings = _public_paypal_settings(tier)
+    if not settings["enabled"]:
+        return jsonify(settings)
+    allowed, retry = take_quota("paypal_config", 20, 3600)
+    if not allowed:
+        return jsonify({"enabled": False, "message": "Please try again later."}), 429
+    try:
+        verify_sandbox_plan(settings["client_id"], os.getenv("PAYPAL_CLIENT_SECRET", "").strip(),
+                            settings["plan_id"], expected_price=settings["price_usd"])
+    except (ValueError, RuntimeError) as exc:
+        app.logger.warning("Public Sandbox plan preflight failed (%s)", type(exc).__name__)
+        return jsonify({"enabled": False, "sandbox": True, "message":
+                        "Official PayPal Sandbox could not verify the test plan for this merchant."})
+    return jsonify(settings)
+
+
+@app.post("/api/paypal/public-sandbox-start")
+def public_paypal_sandbox_start():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or set(body) != {"tier"} or body["tier"] not in {"plus", "premium"}:
+        return jsonify({"error": "Invalid Sandbox checkout tier."}), 400
+    tier = body["tier"]
+    settings = _public_paypal_settings(tier)
+    if not settings["enabled"]:
+        return jsonify({"error": "Sandbox checkout is not configured."}), 503
+    allowed, retry = take_quota("paypal_start", 8, 3600)
+    if not allowed:
+        return jsonify({"error": "Too many test checkouts. Try again later."}), 429
+    try:
+        verify_sandbox_plan(settings["client_id"], os.getenv("PAYPAL_CLIENT_SECRET", "").strip(),
+                            settings["plan_id"], expected_price=settings["price_usd"])
+    except (ValueError, RuntimeError):
+        return jsonify({"error": "Sandbox test merchant/plan verification failed."}), 503
+    checkout_ref = secrets.token_urlsafe(24)
+    session["public_sandbox_checkout_ref"] = checkout_ref
+    session["public_sandbox_checkout_tier"] = tier
+    session.pop("public_sandbox_subscription_id", None)
+    return jsonify({"checkout_ref": checkout_ref, "tier": tier})
+
+
+@app.post("/api/paypal/public-sandbox-verify")
+def public_paypal_sandbox_verify():
+    """Verify the merchant, plan and browser checkout with PayPal. Never unlock real access."""
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict) or set(body) != {"subscription_id"}:
+        return jsonify({"error": "Invalid verification request."}), 400
+    sid = body.get("subscription_id")
+    if not isinstance(sid, str) or not re.fullmatch(r"I-[A-Z0-9]{6,45}", sid):
+        return jsonify({"error": "Invalid Sandbox subscription ID."}), 400
+    tier = session.get("public_sandbox_checkout_tier")
+    checkout_ref = session.get("public_sandbox_checkout_ref")
+    if tier not in {"plus", "premium"} or not isinstance(checkout_ref, str) or len(checkout_ref) < 24:
+        return jsonify({"error": "Begin Sandbox checkout in this browser first."}), 403
+    settings = _public_paypal_settings(tier)
+    if not settings["enabled"]:
+        return jsonify({"error": "Sandbox checkout is not configured."}), 503
+    allowed, retry = take_quota("paypal_verify", 8, 3600)
+    if not allowed:
+        return jsonify({"error": "Too many verification requests."}), 429
+    try:
+        result = verify_test_subscription(
+            sid, settings["client_id"], os.getenv("PAYPAL_CLIENT_SECRET", "").strip(),
+            settings["plan_id"], expected_checkout_ref=checkout_ref)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except RuntimeError as exc:
+        app.logger.warning("Sandbox verification unavailable (%s)", type(exc).__name__)
+        return jsonify({"error": "Unable to verify Sandbox subscription."}), 502
+    # This is NOT a membership, not a paid account, and NOT Live PayPal.
+    return jsonify({"sandbox": True, "tier": tier, "status": result["status"],
+                    "test_subscription_active": bool(result["sandbox_verified"]),
+                    "real_payment": False, "paid_access_granted": False})
 
 
 @app.errorhandler(413)
