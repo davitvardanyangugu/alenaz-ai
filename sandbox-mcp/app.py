@@ -96,6 +96,42 @@ TOOLS = [
     }
 ]
 
+def create_monthly_plan(key, tier):
+    price = {"Premium": "9.99", "Plus": "4.99"}[tier]
+    token=sandbox_token()
+    product=paypal("/v1/catalogs/products",method="POST",token=token,request_id=key+"-product",payload={
+        "name":f"Alenaz AI {tier}",
+        "description":f"Alenaz {tier} AI test subscription.",
+        "type":"SERVICE",
+        "home_url":"https://alenaz-ai.vercel.app"
+    })
+    product_id=product.get("id","")
+    if not re.fullmatch(r"PROD-[A-Z0-9]{6,40}",product_id):
+        raise ValueError("PayPal Sandbox did not return a valid product ID.")
+    plan=paypal("/v1/billing/plans",method="POST",token=token,request_id=key+"-plan",payload={
+        "product_id":product_id,
+        "name":f"Alenaz {tier} Monthly",
+        "description":f"Alenaz {tier} monthly Sandbox subscription.",
+        "status":"ACTIVE",
+        "billing_cycles":[{
+            "frequency":{"interval_unit":"MONTH","interval_count":1},
+            "tenure_type":"REGULAR","sequence":1,"total_cycles":0,
+            "pricing_scheme":{"fixed_price":{"value":price,"currency_code":"USD"}}
+        }],
+        "payment_preferences":{
+            "auto_bill_outstanding":True,
+            "setup_fee":{"value":"0","currency_code":"USD"},
+            "setup_fee_failure_action":"CONTINUE",
+            "payment_failure_threshold":3
+        }
+    })
+    plan_id=plan.get("id","")
+    if not PLAN_ID_RE.fullmatch(plan_id):
+        raise ValueError("PayPal Sandbox did not return a valid plan ID.")
+    return {"sandbox":True,"real_money":False,"product_id":product_id,"plan_id":plan_id,
+            "status":plan.get("status"),"monthly_usd":price,
+            "next_step":f"Set PAYPAL_{tier.upper()}_PLAN_ID in Preview and redeploy."}
+
 def invoke_tool(name,args):
     if not isinstance(args,dict):
         raise ValueError("Tool arguments must be an object.")
@@ -118,39 +154,7 @@ def invoke_tool(name,args):
         key=args["idempotency_key"]
         if not isinstance(key,str) or not re.fullmatch(r"[A-Za-z0-9_-]{12,56}",key):
             raise ValueError("Provide a stable idempotency_key (12-56 characters).")
-        token=sandbox_token()
-        product=paypal("/v1/catalogs/products",method="POST",token=token,request_id=key+"-product",payload={
-            "name":"Alenaz AI Premium",
-            "description":"Premium AI test tools, personalization and creative features.",
-            "type":"SERVICE",
-            "home_url":"https://alenaz-ai.vercel.app"
-        })
-        product_id=product.get("id","")
-        if not re.fullmatch(r"PROD-[A-Z0-9]{6,40}",product_id):
-            raise ValueError("PayPal Sandbox did not return a valid product ID.")
-        plan=paypal("/v1/billing/plans",method="POST",token=token,request_id=key+"-plan",payload={
-            "product_id":product_id,
-            "name":"Alenaz Premium Monthly",
-            "description":"Alenaz Premium $9.99/month — PayPal Sandbox TEST plan.",
-            "status":"ACTIVE",
-            "billing_cycles":[{
-                "frequency":{"interval_unit":"MONTH","interval_count":1},
-                "tenure_type":"REGULAR","sequence":1,"total_cycles":0,
-                "pricing_scheme":{"fixed_price":{"value":"9.99","currency_code":"USD"}}
-            }],
-            "payment_preferences":{
-                "auto_bill_outstanding":True,
-                "setup_fee":{"value":"0","currency_code":"USD"},
-                "setup_fee_failure_action":"CONTINUE",
-                "payment_failure_threshold":3
-            }
-        })
-        plan_id=plan.get("id","")
-        if not PLAN_ID_RE.fullmatch(plan_id):
-            raise ValueError("PayPal Sandbox did not return a valid plan ID.")
-        return {"sandbox":True,"real_money":False,"product_id":product_id,"plan_id":plan_id,
-                "status":plan.get("status"),"monthly_usd":"9.99",
-                "next_step":"Set PAYPAL_PREMIUM_PLAN_ID in Alenaz Preview and redeploy."}
+        return create_monthly_plan(key, "Premium")
     raise ValueError("Unknown tool.")
 
 @app.after_request
