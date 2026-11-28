@@ -52,6 +52,16 @@
         <div id="official-paypal-card" aria-label="PayPal-provided card checkout"></div>
         <p class="muted" id="paypal-card-note">Card funding, when available, is controlled and rendered by PayPal.</p>
       </div>
+      <div class="methods" id="ardshinbank-arca" aria-labelledby="arca-heading">
+        <h2 id="arca-heading">ArCa / Ardshinbank card payments</h2>
+        <p class="muted">Planned real-payment provider for Armenia. Available after the adult-owned merchant signs an internet acquiring agreement with Ardshinbank.</p>
+        <div class="payment-option">
+          <span><strong>Visa · Mastercard · ArCa</strong><small>Secure bank-hosted payment · awaiting merchant approval</small></span>
+          <span class="logo" aria-hidden="true">ArCa</span>
+        </div>
+        <button type="button" class="locked-pay" disabled aria-describedby="arca-pending">Pay by card · Coming after bank approval</button>
+        <p class="muted" id="arca-pending">Card details are not collected here. Automatic monthly renewals also require explicit bank approval and supported recurring-payment credentials.</p>
+      </div>
       <p class="secure">🔒 This uses PayPal Sandbox test accounts only. No Live payments or real memberships are enabled.</p>
       <a class="button" href="{{ url_for('home') }}">Back to Alenaz</a>
       <p class="muted">PayPal offers card funding only to eligible merchants and buyers. If it is unavailable, we cannot display a genuine PayPal card button.</p>
