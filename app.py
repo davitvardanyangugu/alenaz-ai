@@ -602,6 +602,18 @@ def add_security_headers(response):
 def home():
     return render_template("index.html")
 
+@app.get("/checkout/plus")
+def plus_checkout():
+    """Public plan information only; real and Sandbox payments never execute on Production."""
+    return render_template("plan_checkout_unavailable.html", tier="Plus", price="4.99")
+
+
+@app.get("/checkout/premium")
+def premium_checkout():
+    """Public plan information only; real and Sandbox payments never execute on Production."""
+    return render_template("plan_checkout_unavailable.html", tier="Premium", price="9.99")
+
+
 
 @app.errorhandler(413)
 def request_too_large(error):
