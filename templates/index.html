@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=auto-tools-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='library.css') }}?v=library-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='subscriptions.css') }}?v=subscriptions-v1">
-  <link rel="stylesheet" href="{{ url_for('static', filename='paypal-sandbox.css') }}?v=sandbox-checkout-v4">
+  <link rel="stylesheet" href="{{ url_for('static', filename='paypal-sandbox.css') }}?v=sandbox-checkout-plus-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='premium-lab.css') }}?v=beta-1">
   <link rel="stylesheet" href="{{ url_for('static', filename='voice-ai.css') }}?v=ai-voice-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='features.css') }}?v=features-v1">
@@ -313,11 +313,11 @@
         <div>
           <p class="sub-eyebrow">ALENAZ · SUBSCRIPTION STUDIO</p>
           <h2 id="subscriptionTitle">Find your superpower<span>.</span></h2>
-          <p class="sub-subtitle">Choose a plan. Premium test access requires a PayPal Sandbox subscription; Plus checkout is coming later.</p>
+          <p class="sub-subtitle">Choose a plan. Premium test access requires a PayPal Sandbox subscription; Both Plus and Premium use separate PayPal Sandbox plans; no real money is charged.</p>
         </div>
         <button class="icon-button" id="subscriptionClose" type="button" aria-label="Close subscription plans">×</button>
       </header>
-      <p class="sub-safety" role="note"><strong>PAYPAL SANDBOX · TEST CHECKOUT ONLY.</strong> Premium is locked until an ACTIVE test subscription is verified by PayPal. No real money moves, and API usage limits do not change.</p>
+      <p class="sub-safety" role="note"><strong>PAYPAL SANDBOX · TEST CHECKOUT ONLY.</strong> Plus and Premium unlock only after their ACTIVE Sandbox subscriptions are verified by PayPal. No real money moves, and API usage limits do not change.</p>
       <div class="sub-grid" role="group" aria-label="Preview a plan">
         <article class="sub-plan" data-preview-card="free">
           <p class="sub-plan-kicker">START HERE</p><h3>Free</h3><p class="sub-price">$0 <small>/ month</small></p>
@@ -327,7 +327,7 @@
         <article class="sub-plan sub-plus" data-preview-card="plus">
           <p class="sub-plan-kicker">PERSONALIZE</p><h3>Plus ✦</h3><p class="sub-price">$4.99 <small>/ month*</small></p>
           <p>Everything in Free, plus Memory+ notes, AI personalities, guided image prompts, voice speed controls and PDF report previews.</p>
-          <button type="button" data-preview-plan="plus" disabled>Plus · Coming soon</button>
+          <a class="checkout-link" href="{{ url_for('plus_checkout') }}">Subscribe with PayPal (Sandbox)</a>
         </article>
         <article class="sub-plan sub-pro" data-preview-card="pro">
           <p class="sub-plan-kicker">CREATE MORE</p><h3>Premium ♛</h3><p class="sub-price">$9.99 <small>/ month*</small></p>
@@ -335,7 +335,7 @@
           <a class="checkout-link" href="{{ url_for('premium_checkout') }}">Subscribe with PayPal (Sandbox)</a>
         </article>
       </div>
-      <p class="sub-note">*Prices are proposed. Premium checkout uses $9.99/month in PayPal Sandbox TEST funds, never real payments.</p>
+      <p class="sub-note">Plus $4.99/month and Premium $9.99/month are Sandbox TEST subscriptions only. Real billing is disabled.</p>
       <section class="sub-workspace" aria-labelledby="subWorkspaceTitle">
         <div class="sub-workspace-head">
           <div><h3 id="subWorkspaceTitle">Personal AI workspace</h3><p id="subActiveDescription">Premium test access requires PayPal approval and server-side subscription verification.</p></div>
