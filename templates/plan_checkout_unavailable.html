@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1228">
+  <meta name="robots" content="noindex">
+  <title>Alenaz {{ tier }} · Checkout</title>
+  <style>
+    :root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    *{box-sizing:border-box}
+    body{background:radial-gradient(ellipse at top,#2c2455,#0b1228 65%);color:#f6f7ff;margin:0;min-height:100vh;padding:36px 18px;display:grid;place-items:center}
+    main{width:min(100%,540px)}
+    a{color:#d4c4ff}
+    section{margin-top:22px;background:#1c2440;border:1px solid #3a4168;border-radius:22px;padding:28px;box-shadow:0 15px 50px #0003}
+    .tag{display:inline-block;background:#34314e;border:1px solid #655d95;border-radius:99px;padding:7px 12px;font-size:12px;letter-spacing:.08em;font-weight:800;color:#e5d8ff}
+    h1{font-size:clamp(27px,6vw,40px);letter-spacing:-.03em;margin:16px 0 8px}
+    .price{font-size:34px;font-weight:800;margin:0 0 22px}
+    .price small{font-size:15px;color:#c2c8df;font-weight:500}
+    p{line-height:1.6;color:#cdd4eb}
+    .notice{border:1px solid #685a93;border-radius:13px;padding:15px 16px;background:#2c2849;color:#f7ebff;line-height:1.5}
+    .button{margin-top:16px;width:100%;display:block;text-align:center;padding:15px;background:#9281c2;border-radius:13px;color:#fff;font-weight:800;text-decoration:none}
+    .muted{font-size:13px}
+  </style>
+</head>
+<body>
+  <main>
+    <a href="{{ url_for('home') }}">← Back to Alenaz AI</a>
+    <section>
+      <span class="tag">OFFICIAL ALENAZ · CHECKOUT PREPARATION</span>
+      <h1>Alenaz {{ tier }}</h1>
+      <p class="price">${{ price }} <small>USD / month</small></p>
+      <div class="notice" role="status"><strong>Payments aren't active yet.</strong> No card details or money are being collected on this page.</div>
+      <p>This is the official Alenaz {{ tier }} subscription page. Secure PayPal checkout will be enabled only after the merchant account has been verified and payment, cancellation, and entitlement checks are tested.</p>
+      <a class="button" href="{{ url_for('home') }}">Back to Alenaz</a>
+      <p class="muted">PayPal Sandbox tests use test funds only. Production billing is currently disabled.</p>
+    </section>
+  </main>
+</body>
+</html>
