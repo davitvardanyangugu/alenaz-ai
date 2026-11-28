@@ -10,6 +10,7 @@ import re
 import secrets
 import urllib.error
 import urllib.request
+from urllib.parse import urlencode
 from flask import Flask, request, jsonify, Response
 
 app = Flask(__name__)
@@ -22,7 +23,7 @@ REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9_-]{12,64}$")
 def merchant_ready():
     return bool(os.getenv("PAYPAL_CLIENT_ID") and os.getenv("PAYPAL_CLIENT_SECRET"))
 
-def paypal(path, *, token=None, method="GET", payload=None, request_id=None):
+def paypal(path, *, token=None, method="GET", payload=None, request_id=None, query=None):
     if not path.startswith("/v1/") or "//" in path or "?" in path or ".." in path:
         raise ValueError("Unsupported Sandbox API path.")
     headers = {"Accept": "application/json"}
@@ -45,6 +46,8 @@ def paypal(path, *, token=None, method="GET", payload=None, request_id=None):
         if not REQUEST_ID_RE.fullmatch(request_id):
             raise ValueError("Invalid idempotency reference.")
         headers["PayPal-Request-Id"] = request_id
+    if query:
+        path += "?" + urlencode(query)
     req = urllib.request.Request(PAYPAL_SANDBOX + path, data=body, headers=headers, method=method)
     try:
         with urllib.request.urlopen(req, timeout=13) as response:
@@ -127,7 +130,7 @@ def invoke_tool(name,args):
             raise ValueError("PayPal Sandbox did not return a valid product ID.")
         plan=paypal("/v1/billing/plans",method="POST",token=token,request_id=key+"-plan",payload={
             "product_id":product_id,
-            "name":"Alenaz Premium",
+            "name":"Alenaz Premium Monthly",
             "description":"Alenaz Premium $9.99/month — PayPal Sandbox TEST plan.",
             "status":"ACTIVE",
             "billing_cycles":[{
