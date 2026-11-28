@@ -10,7 +10,8 @@
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || "{}");
     if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-      if (VALID_PLANS.includes(raw.plan)) state.plan = raw.plan;
+      // Official site never trusts local storage for paid subscriptions.
+      state.plan = "free";
       if (VALID_PERSONAS.includes(raw.persona)) state.persona = raw.persona;
       if (typeof raw.memory === "string") state.memory = raw.memory.slice(0,1000);
       if (typeof raw.agent_name === "string") state.agent_name = raw.agent_name.slice(0,60);
@@ -18,10 +19,11 @@
       state.agent_enabled = raw.agent_enabled === true;
     }
   } catch (_) {}
-  const paidPreview = () => state.plan !== "free";
+  // Production billing stays off until verified server-side entitlements are implemented.
+  const paidPreview = () => false;
   // Keep the saved internal "pro" key so previous local preferences still work.
   // Only the customer-facing display name changes to Alenaz Premium.
-  const proPreview = () => state.plan === "pro";
+  const proPreview = () => false;
   const planLabel = key => key === "pro" ? "Premium" : key === "plus" ? "Plus" : "Free";
   const showFeedback = (message) => { if ($("subFeedback")) $("subFeedback").textContent = message; };
   const save = () => {
@@ -43,10 +45,10 @@
       const button = card.querySelector("button");
       if (button) { button.textContent = active ? "Previewing " + planLabel(plan) + " ✓" : "Preview " + planLabel(card.getAttribute("data-preview-card")); button.setAttribute("aria-pressed", String(active)); }
     });
-    $("subCurrentPlan").textContent = planLabel(plan).toUpperCase() + " PREVIEW";
+    $("subCurrentPlan").textContent = "FREE";
     $("subActiveDescription").textContent = plan === "free"
-      ? "Preview Plus or Premium to try browser-only personalization."
-      : "Selected features can be tried in this browser; they are not paid entitlements.";
+      ? "Plus and Premium subscriptions are not live yet; no payments are being collected."
+      : "Plus and Premium subscriptions are not live yet; no payments are being collected.";
     $("subPersona").value = state.persona;
     $("subMemory").value = state.memory;
     $("subAgentName").value = state.agent_name;
@@ -112,6 +114,7 @@
   document.querySelectorAll("[data-preview-plan]").forEach(button => button.addEventListener("click", () => {
     if (paidPreview()) readFields();
     const next = button.getAttribute("data-preview-plan");
+    if (next !== "free") return;
     if (!VALID_PLANS.includes(next)) return;
     state.plan = next;
     save(); render(); showFeedback("Preview changed to " + planLabel(next) + ". No payment was made and server limits did not change.");
