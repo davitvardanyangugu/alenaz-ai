@@ -93,6 +93,16 @@ TOOLS = [
                                "description":"Stable unique reference reused on retries to prevent duplicate products/plans."}},
             "required":["confirm_sandbox_creation","idempotency_key"],"additionalProperties":False},
         "annotations":{"readOnlyHint":False,"destructiveHint":False,"idempotentHint":True}
+    },
+    {
+        "name":"create_alenaz_plus_sandbox_plan",
+        "description":"Create ONE PayPal Sandbox product and a fixed USD 4.99/month Plus test plan. Requires explicit owner confirmation; never charges real money.",
+        "inputSchema":{"type":"object","properties":{
+            "confirm_sandbox_creation":{"type":"boolean","description":"Must be true after explicit owner confirmation."},
+            "idempotency_key":{"type":"string","pattern":"^[A-Za-z0-9_-]{12,56}$",
+                               "description":"Stable unique key reused on retries to avoid duplicate plans."}},
+            "required":["confirm_sandbox_creation","idempotency_key"],"additionalProperties":False},
+        "annotations":{"readOnlyHint":False,"destructiveHint":False,"idempotentHint":True}
     }
 ]
 
@@ -148,13 +158,13 @@ def invoke_tool(name,args):
         plan = paypal("/v1/billing/plans/"+args["plan_id"],token=sandbox_token())
         return {"sandbox":True,"plan_id":plan.get("id"),"status":plan.get("status"),
                 "name":plan.get("name"),"cycles":plan.get("billing_cycles"),"real_money":False}
-    if name=="create_alenaz_premium_sandbox_plan":
+    if name in {"create_alenaz_premium_sandbox_plan", "create_alenaz_plus_sandbox_plan"}:
         if set(args)!={"confirm_sandbox_creation","idempotency_key"} or args["confirm_sandbox_creation"] is not True:
             raise ValueError("You must explicitly confirm the Sandbox product and plan creation.")
         key=args["idempotency_key"]
         if not isinstance(key,str) or not re.fullmatch(r"[A-Za-z0-9_-]{12,56}",key):
             raise ValueError("Provide a stable idempotency_key (12-56 characters).")
-        return create_monthly_plan(key, "Premium")
+        return create_monthly_plan(key, "Plus" if name == "create_alenaz_plus_sandbox_plan" else "Premium")
     raise ValueError("Unknown tool.")
 
 @app.after_request
