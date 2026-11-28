@@ -614,7 +614,12 @@ def home():
 
 @app.get("/checkout/premium")
 def premium_checkout():
-    return render_template("premium_checkout.html")
+    return render_template("premium_checkout.html", tier="premium", price="9.99")
+
+
+@app.get("/checkout/plus")
+def plus_checkout():
+    return render_template("premium_checkout.html", tier="plus", price="4.99")
 
 
 @app.errorhandler(413)
@@ -640,10 +645,15 @@ def health():
 
 @app.get("/api/paypal/sandbox-config")
 def paypal_sandbox_config():
-    """Only enable the TEST button after verifying credentials and plan in Sandbox."""
-    settings = sandbox_settings()
-    if not settings["enabled"]:
-        return jsonify(settings)
+    """Expose ONLY valid Sandbox plans for the requested tier. Live payments stay disabled."""
+    tier = request.args.get("tier", "premium")
+    if tier not in {"plus", "premium"}:
+        return jsonify({"enabled": False, "mode": "sandbox", "message": "Unknown tier."}), 400
+    settings = sandbox_settings(tier)
+    if not _sandbox_mode() or not settings["enabled"]:
+        return jsonify(settings if _sandbox_mode() else
+                       {"enabled": False, "mode": "disabled",
+                        "message": "Real payments are disabled. Sandbox checkout only runs on Preview."})
     allowed, retry_after = take_quota("paypal_config", 20, 3600)
     if not allowed:
         return jsonify({"enabled": False, "mode": "sandbox",
@@ -654,17 +664,17 @@ def paypal_sandbox_config():
             settings["client_id"],
             os.getenv("PAYPAL_CLIENT_SECRET", "").strip(),
             settings["plan_id"],
+            expected_price=settings["price_usd"],
         )
     except Exception as exc:
         app.logger.warning("PayPal Sandbox plan preflight failed (%s)", type(exc).__name__)
         return jsonify({
-            "enabled": False, "mode": "sandbox",
-            "message": "PayPal Sandbox could not confirm this plan for the configured test account. "
-                       "Check that the Client ID and Secret are Sandbox credentials, "
-                       "and that the plan is ACTIVE at $9.99 USD per month in the same Sandbox account."
+            "enabled": False, "mode": "sandbox", "tier": tier,
+            "message": "PayPal Sandbox couldn't confirm the " + tier +
+                       " plan for this test merchant. Confirm it is ACTIVE, priced at $" +
+                       settings["price_usd"] + "/month, and belongs to this Sandbox account."
         })
     return jsonify(settings)
-
 
 
 def _sandbox_mode():
@@ -673,25 +683,27 @@ def _sandbox_mode():
             and bool(app.secret_key))
 
 
-def _sandbox_test_entitled():
-    """Signed browser-session Sandbox entitlement with a 60-second refresh window."""
+def _sandbox_verified_tier():
+    """Return only an ACTIVE server-verified Sandbox entitlement (or free)."""
     if not _sandbox_mode():
-        return False
+        return "free"
     sid = session.get("sandbox_subscription_id")
     checkout_ref = session.get("sandbox_checkout_ref")
+    tier = session.get("sandbox_checkout_tier", "premium")
+    if tier not in {"plus", "premium"}:
+        return "free"
     if (not isinstance(sid, str) or not re.fullmatch(r"I-[A-Z0-9]{6,45}", sid)
             or not isinstance(checkout_ref, str) or len(checkout_ref) < 24):
-        return False
+        return "free"
     checked = session.get("sandbox_active_checked_at", 0)
     if isinstance(checked, (int, float)) and 0 <= time.time() - checked < 60:
-        return True
+        return tier
     last_checked = session.get("sandbox_last_checked_at", 0)
-    if (isinstance(last_checked, (int, float))
-            and 0 <= time.time() - last_checked < 12):
-        return False
-    settings = sandbox_settings()
+    if isinstance(last_checked, (int, float)) and 0 <= time.time() - last_checked < 12:
+        return "free"
+    settings = sandbox_settings(tier)
     if not settings["enabled"]:
-        return False
+        return "free"
     try:
         result = verify_test_subscription(
             sid, settings["client_id"],
@@ -703,25 +715,38 @@ def _sandbox_test_entitled():
             session.pop("sandbox_active_checked_at", None)
             if result["status"] not in {"APPROVED", "APPROVAL_PENDING"}:
                 session.pop("sandbox_subscription_id", None)
-            return False
+            return "free"
         session["sandbox_active_checked_at"] = int(time.time())
-        return True
+        return tier
     except Exception as exc:
         app.logger.warning("Sandbox entitlement refresh failed (%s)", type(exc).__name__)
-        return False
+        return "free"
+
+
+def _sandbox_test_entitled():
+    """Backward-compatible Premium-only check; Plus never unlocks Premium features."""
+    return _sandbox_verified_tier() == "premium"
 
 
 @app.get("/api/paypal/sandbox-entitlement")
 def paypal_sandbox_entitlement():
-    return jsonify({"sandbox": True, "test_premium_active": _sandbox_test_entitled(),
-                    "real_payment": False})
+    tier = _sandbox_verified_tier()
+    return jsonify({"sandbox": True, "tier": "pro" if tier == "premium" else tier,
+                    "test_plus_active": tier in {"plus", "premium"},
+                    "test_premium_active": tier == "premium", "real_payment": False})
 
 
 @app.post("/api/paypal/sandbox-start")
 def paypal_sandbox_start():
-    settings = sandbox_settings()
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or set(payload.keys()) - {"tier"}:
+        return jsonify({"error": "Invalid checkout tier."}), 400
+    tier = payload.get("tier", "premium")
+    if tier not in {"plus", "premium"}:
+        return jsonify({"error": "Invalid checkout tier."}), 400
+    settings = sandbox_settings(tier)
     if not _sandbox_mode() or not settings["enabled"]:
-        return jsonify({"error": "PayPal Sandbox is not configured for this Preview."}), 503
+        return jsonify({"error": "PayPal Sandbox is not configured for this Preview tier."}), 503
     allowed, retry = take_quota("paypal_start", 8, 3600)
     if not allowed:
         return jsonify({"error": "Too many test checkouts. Try later.",
@@ -729,26 +754,32 @@ def paypal_sandbox_start():
     try:
         verify_sandbox_plan(settings["client_id"],
                             os.getenv("PAYPAL_CLIENT_SECRET", "").strip(),
-                            settings["plan_id"])
+                            settings["plan_id"], expected_price=settings["price_usd"])
     except Exception as exc:
         app.logger.warning("Sandbox checkout plan failed preflight (%s)", type(exc).__name__)
         return jsonify({"error": "PayPal could not confirm this plan with the Sandbox merchant credentials."}), 503
-    if _sandbox_test_entitled():
-        return jsonify({"error": "Premium Sandbox test access is already active."}), 409
+    if _sandbox_verified_tier() == tier:
+        return jsonify({"error": "Sandbox TEST access is already active for this tier."}), 409
     ref = secrets.token_urlsafe(24)
     session["sandbox_checkout_ref"] = ref
+    session["sandbox_checkout_tier"] = tier
     session.pop("sandbox_subscription_id", None)
     session.pop("sandbox_active_checked_at", None)
     session.pop("sandbox_last_checked_at", None)
-    return jsonify({"checkout_ref": ref})
+    return jsonify({"checkout_ref": ref, "tier": tier})
 
 
 @app.post("/api/paypal/sandbox-verify")
 def paypal_sandbox_verify():
-    """Read-only validation of a test subscription. Never unlock Premium here."""
-    settings = sandbox_settings()
-    if not _sandbox_mode() or not settings["enabled"]:
-        return jsonify({"error": "PayPal Sandbox checkout isn't configured for this preview."}), 503
+    """Verify ACTIVE subscription, exact plan, and checkout nonce with PayPal Sandbox."""
+    if not _sandbox_mode():
+        return jsonify({"error": "Sandbox checkout is disabled outside Preview."}), 503
+    tier = session.get("sandbox_checkout_tier", "premium")
+    if tier not in {"plus", "premium"}:
+        return jsonify({"error": "Checkout session is invalid."}), 403
+    settings = sandbox_settings(tier)
+    if not settings["enabled"]:
+        return jsonify({"error": "PayPal Sandbox checkout isn't configured for this Preview tier."}), 503
     checkout_ref = session.get("sandbox_checkout_ref")
     if not isinstance(checkout_ref, str) or len(checkout_ref) < 24:
         return jsonify({"error": "Start test checkout in this browser first."}), 403
@@ -756,9 +787,7 @@ def paypal_sandbox_verify():
     if not isinstance(payload, dict) or set(payload.keys()) != {"subscription_id"}:
         return jsonify({"error": "A Sandbox subscription ID is required."}), 400
     subscription_id = payload["subscription_id"]
-    if not isinstance(subscription_id, str) or len(subscription_id) > 48:
-        return jsonify({"error": "Invalid Sandbox subscription ID."}), 400
-    if not re.fullmatch(r"I-[A-Z0-9]{6,45}", subscription_id):
+    if not isinstance(subscription_id, str) or not re.fullmatch(r"I-[A-Z0-9]{6,45}", subscription_id):
         return jsonify({"error": "Invalid Sandbox subscription ID."}), 400
     allowed, retry_after = take_quota("paypal_verify", 8, 3600)
     if not allowed:
@@ -770,16 +799,18 @@ def paypal_sandbox_verify():
             os.getenv("PAYPAL_CLIENT_SECRET", "").strip(), settings["plan_id"],
             expected_checkout_ref=checkout_ref
         )
-        result["test_premium_active"] = bool(result["sandbox_verified"])
+        active = bool(result["sandbox_verified"])
+        result["tier"] = "pro" if tier == "premium" else "plus"
+        result["test_plus_active"] = active
+        result["test_premium_active"] = active and tier == "premium"
         if result["status"] in {"ACTIVE", "APPROVED", "APPROVAL_PENDING"}:
             session["sandbox_subscription_id"] = subscription_id
             session.pop("sandbox_last_checked_at", None)
-        if result["sandbox_verified"]:
+        if active:
             session["sandbox_active_checked_at"] = int(time.time())
-            result["message"] = "Sandbox subscription verified. Premium TEST tools unlocked for this browser."
+            result["message"] = tier.title() + " TEST tools unlocked in this browser. No real charge."
         return jsonify(result)
     except ValueError as exc:
-        # No sensitive provider messages or tokens are returned.
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:
         app.logger.warning("PayPal Sandbox verification failed (%s)", type(exc).__name__)
@@ -874,8 +905,14 @@ def ui_translations():
 def chat_stream():
     try:
         payload = parse_json_payload()
-        if _sandbox_mode() and payload.get("personalization") and not _sandbox_test_entitled():
-            return jsonify({"error": "Premium tools require a verified PayPal Sandbox test subscription."}), 403
+        if _sandbox_mode() and payload.get("personalization"):
+            verified_tier = _sandbox_verified_tier()
+            if verified_tier == "free":
+                return jsonify({"error": "Plus or Premium tools require a verified PayPal Sandbox test subscription."}), 403
+            personalization = payload["personalization"]
+            if (verified_tier == "plus" and isinstance(personalization, dict)
+                    and (personalization.get("agent_name") or personalization.get("agent_instructions"))):
+                return jsonify({"error": "Assistant presets require a verified Premium test subscription."}), 403
         mode = validate_mode(payload)
         language = validate_language(payload)
         model_input = build_input(payload)
@@ -925,8 +962,14 @@ def chat_stream():
 def search():
     try:
         payload = parse_json_payload()
-        if _sandbox_mode() and payload.get("personalization") and not _sandbox_test_entitled():
-            return jsonify({"error": "Premium tools require a verified PayPal Sandbox test subscription."}), 403
+        if _sandbox_mode() and payload.get("personalization"):
+            verified_tier = _sandbox_verified_tier()
+            if verified_tier == "free":
+                return jsonify({"error": "Plus or Premium tools require a verified PayPal Sandbox test subscription."}), 403
+            personalization = payload["personalization"]
+            if (verified_tier == "plus" and isinstance(personalization, dict)
+                    and (personalization.get("agent_name") or personalization.get("agent_instructions"))):
+                return jsonify({"error": "Assistant presets require a verified Premium test subscription."}), 403
         mode = validate_mode(payload)
         language = validate_language(payload)
         model_input = build_input(payload)
