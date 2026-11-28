@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Premium checkout · Alenaz AI Sandbox</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='paypal-sandbox.css') }}?v=checkout-page">
+  <script defer src="{{ url_for('static', filename='paypal-sandbox.js') }}?v=checkout-page"></script>
+</head>
+<body class="checkout-page">
+  <main>
+    <a href="{{ url_for('home') }}">← Back to Alenaz AI</a>
+    <section class="paypal-test-panel" aria-labelledby="checkout-title">
+      <p class="paypal-test-tag">PayPal Sandbox</p>
+      <h1 id="checkout-title">Alenaz AI Premium</h1>
+      <p><strong>$9.99 USD per month</strong> · No trial or setup fee.</p>
+      <p>Use a PayPal Sandbox personal account to subscribe with test funds.</p>
+      <p id="paypalSandboxStatus" class="paypal-test-status" role="status">Checking your subscription…</p>
+      <noscript>Enable JavaScript to use PayPal checkout.</noscript>
+      <div id="paypalSandboxButton" class="paypal-test-buttons"></div>
+      <button id="paypalSandboxRefresh" type="button" class="paypal-test-refresh">Refresh subscription status</button>
+    </section>
+  </main>
+</body>
+</html>

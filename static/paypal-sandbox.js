@@ -4,11 +4,9 @@
 "use strict";
 const statusEl = document.getElementById("paypalSandboxStatus");
 const container = document.getElementById("paypalSandboxButton");
-const plansTrigger = document.getElementById("subscriptionNav");
 const refreshButton = document.getElementById("paypalSandboxRefresh");
-if (!statusEl || !container || !plansTrigger) return;
+if (!statusEl || !container) return;
 
-let initializing = null;
 let rendered = false;
 function status(message) { statusEl.textContent = String(message || ""); }
 
@@ -121,10 +119,6 @@ async function initialize() {
     status(error.message || "Unable to prepare PayPal Sandbox checkout.");
   }
 }
-plansTrigger.addEventListener("click", () => {
-  if (!initializing && !rendered) {
-    initializing = initialize().finally(() => { initializing = null; });
-  } else { void updateStatus(); }
-});
+void initialize();
 refreshButton?.addEventListener("click", () => { void updateStatus(); });
 })();

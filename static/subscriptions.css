@@ -16,7 +16,8 @@
 .sub-plan h3{font-size:22px;margin:0 0 9px}.sub-price{font-size:29px;font-weight:800;letter-spacing:-1px;margin:0}
 .sub-price small{color:#afbad7;font-size:10px;letter-spacing:0}
 .sub-plan>p:not(.sub-plan-kicker):not(.sub-price){font-size:11px;color:#c3cce8;line-height:1.65;flex:1}
-.sub-plan button{border:1px solid #9b83f3;background:#54448b;color:#fff;padding:11px 8px;border-radius:10px;font-weight:800;font-size:11px;cursor:pointer}
+.sub-plan .checkout-link{text-decoration:none;text-align:center}
+.sub-plan button,.sub-plan .checkout-link{border:1px solid #9b83f3;background:#54448b;color:#fff;padding:11px 8px;border-radius:10px;font-weight:800;font-size:11px;cursor:pointer}
 .sub-plan.selected button{background:#b594ff;color:#191638}
 .sub-note{font-size:10px;color:#acb7d7;line-height:1.5;margin:10px 0 22px}
 .sub-workspace{background:#182343;border:1px solid #374572;border-radius:17px;padding:18px}

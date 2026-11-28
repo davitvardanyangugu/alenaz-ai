@@ -41,14 +41,15 @@
       const tier = card.getAttribute("data-preview-card");
       const active = tier === state.plan;
       card.classList.toggle("selected", active);
+      if (tier === "pro") {
+        card.querySelector(".checkout-link").textContent = active ? "View Premium TEST status" : "Subscribe with PayPal (Sandbox)";
+        return;
+      }
       const button = card.querySelector("button");
       if (!button) return;
       if (tier === "plus") {
         button.textContent = "Plus · Coming soon";
         button.disabled = true;
-      } else if (tier === "pro") {
-        button.textContent = active ? "Premium TEST active ✓" : "Subscribe with PayPal (Sandbox)";
-        button.disabled = active;
       } else {
         button.textContent = active ? "Current Free plan ✓" : "Free plan";
         button.disabled = true;
@@ -121,12 +122,6 @@
   $("subscriptionClose")?.addEventListener("click", close);
   $("subscriptionOverlay")?.addEventListener("click", event => { if (event.target === $("subscriptionOverlay")) close(); });
   document.addEventListener("keydown", event => { if (event.key === "Escape" && !$("subscriptionOverlay")?.classList.contains("hidden")) close(); });
-  document.querySelectorAll("[data-preview-plan]").forEach(button => button.addEventListener("click", () => {
-    const next = button.getAttribute("data-preview-plan");
-    if (next !== "pro") return;
-    $("paypalTestTitle")?.scrollIntoView?.({behavior:"smooth",block:"center"});
-    showFeedback("Use the PayPal Sandbox button below to activate the Premium test. No real money is charged.");
-  }));
   async function refreshEntitlement() {
     try {
       const response = await fetch("/api/paypal/sandbox-entitlement", {cache:"no-store"});

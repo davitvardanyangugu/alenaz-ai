@@ -612,6 +612,11 @@ def home():
     return render_template("index.html")
 
 
+@app.get("/checkout/premium")
+def premium_checkout():
+    return render_template("premium_checkout.html")
+
+
 @app.errorhandler(413)
 def request_too_large(error):
     return jsonify({"error": "Request too large. Attachments must be 8 MB or smaller."}), 413
