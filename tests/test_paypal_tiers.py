@@ -77,6 +77,16 @@ class SandboxTierTests(unittest.TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertIn(b"Premium", response.data)
 
+    def test_checkout_page_uses_tier_price(self):
+        with patch.dict(os.environ, self.env, clear=True):
+            plus = self.client.get("/checkout/plus")
+            premium = self.client.get("/checkout/premium")
+        self.assertEqual(plus.status_code, 200)
+        self.assertIn(b"$4.99 USD per month", plus.data)
+        self.assertIn(b'data-checkout-tier="plus"', plus.data)
+        self.assertIn(b"$9.99 USD per month", premium.data)
+        self.assertIn(b'data-checkout-tier="premium"', premium.data)
+
     def test_bad_tier_and_live_mode_never_create_checkout(self):
         with patch.dict(os.environ, self.env, clear=True):
             for payload in ({"tier": "live"}, {"tier": "free"}, {"tier": "plus", "other": True}):
