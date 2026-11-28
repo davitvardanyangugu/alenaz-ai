@@ -51,3 +51,7 @@ body.light .sub-safety{color:#293153;background:#e9edff;border-color:#cdd5f0}
 body.light .sub-safety strong{color:#171b37}
 @media(max-width:760px){.sub-grid{grid-template-columns:1fr}.sub-plan{min-height:0}.sub-controls,.sub-agent,.sub-roadmap-grid{grid-template-columns:1fr}.sub-agent h4,.sub-inline-check,.sub-buttons,.sub-feedback,.sub-privacy{grid-column:1}.sub-dialog{padding:15px;max-height:96dvh}.sub-workspace{padding:13px}.sub-head{gap:8px}.sub-workspace-head{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.sub-overlay{backdrop-filter:none}}
+
+/* Official pricing links — displayed even while payment processing is disabled. */
+.sub-plan .checkout-link{display:block;text-align:center;border:1px solid #9b83f3;background:#54448b;color:#fff;padding:11px 8px;border-radius:10px;font-weight:800;font-size:11px;text-decoration:none;line-height:1.4;margin-top:auto}
+.sub-plan .checkout-link:hover,.sub-plan .checkout-link:focus-visible{background:#7965bc;color:#fff}
