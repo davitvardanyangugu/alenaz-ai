@@ -850,7 +850,7 @@ def imastun_integration():
     if not secret or not secrets.compare_digest(token, "Bearer " + secret):
         return jsonify({"error": "Unauthorized"}), 401
     payload = request.get_json(silent=True)
-    if not isinstance(payload, dict) or len(json.dumps(payload, ensure_ascii=False)) > 18000:
+    if not isinstance(payload, dict) or len(json.dumps(payload, ensure_ascii=False)) > 65000:
         return jsonify({"error": "Invalid request"}), 400
     task = payload.get("task")
     if task not in ("grade", "draft", "developer"):
@@ -870,7 +870,7 @@ def imastun_integration():
         response = client.responses.create(
             model=CHAT_MODEL, instructions=instructions,
             input=json.dumps(payload.get("data"), ensure_ascii=False),
-            max_output_tokens=3000, store=False,
+            max_output_tokens=4500, store=False,
         )
         answer = (response.output_text or "").strip()
         if task == "grade":
