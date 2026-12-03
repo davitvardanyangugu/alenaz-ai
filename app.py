@@ -207,7 +207,7 @@ MODE_PROMPTS = {
     ),
 }
 
-usage = defaultdict(lambda: {"chat": deque(), "image": deque(), "translation": deque(), "tts": deque(), "stt": deque(), "paypal_config": deque(), "paypal_start": deque(), "paypal_verify": deque()})
+usage = defaultdict(lambda: {"imastun": deque(), "chat": deque(), "image": deque(), "translation": deque(), "tts": deque(), "stt": deque(), "paypal_config": deque(), "paypal_start": deque(), "paypal_verify": deque()})
 UI_TRANSLATION_SOURCE = json.loads((Path(__file__).resolve().parent / "ui_translation_source.json").read_text(encoding="utf-8"))
 ALL_LANGUAGE_NAMES = json.loads((Path(__file__).resolve().parent / "language_names.json").read_text(encoding="utf-8"))
 UI_TRANSLATION_CACHE = {}
