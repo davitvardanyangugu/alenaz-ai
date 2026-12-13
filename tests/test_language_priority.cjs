@@ -118,3 +118,12 @@ test("newer voice and library UI uses Armenian and Russian immediately",()=>{
   assert.equal(window.AlenazLanguages.translate("guiMute"),"Выключить микрофон");
   assert.equal(window.AlenazLanguages.translate("libMoveConfirm"),"Переместить чат");
 });
+
+test("Armenian dialect controls are available without remote translation",()=>{
+  const {window}=setup();
+  window.AlenazLanguages.choose("hy");
+  assert.equal(window.AlenazLanguages.translate("armVariantEastern"),"Արևելահայերեն (Հայաստան)");
+  assert.equal(window.AlenazLanguages.translate("armVariantWestern"),"Արևմտահայերեն (Արեւմտահայերէն)");
+  window.AlenazLanguages.choose("ru");
+  assert.match(window.AlenazLanguages.translate("armVariantWestern"),/Западноармянский/);
+});
