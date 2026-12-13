@@ -94,6 +94,12 @@ The selected language now updates not only the original dashboard labels but als
 
 **Custom Alenaz GUI buttons** are drawn using inline SVG (not image files or external icon services) and a local stylesheet. Composer actions include attachment, recording, live call and send/stop. Voice-call controls use original mute/speaker/retry/hangup designs with mobile touch targets, visible keyboard focus, pressed state and reduced-motion support. Actual buttons remain semantic HTML controls rather than replacing functionality with decorative images. The new UI continues to be usable without translations loading, falling back to English where translations are unavailable.
 
+## Armenian voice variants and iPhone audio reliability
+
+**Preferences → Armenian voice pronunciation** now offers **Automatic (follow speaker)**, **Eastern Armenian (Հայաստան)** and **Western Armenian (Արեւմտահայերէն)**. The setting is saved only in this browser and influences *Listen* speech generation, voice-note chat replies and live speech sessions. It does **not** rewrite source transcripts, auto-translate messages, or force Armenian when the speaker changes languages. Text-to-speech may not reproduce the selected regional accent accurately, depending on the underlying model and voice; this is a best-effort pronunciation instruction, not two independently recorded native voice packs.
+
+**Voice glitch mitigation:** Speech playback now invalidates obsolete audio callbacks when stopped or retried, cleans up the previous audio element, differentiates cached replay from new API synthesis, and shows an interruption message if audio stalls. An iPhone that blocks new audio after an asynchronous generation can retry Listen with the already-cached clip from a new tap, without generating another clip. Live calls expose the manual **Enable speaker** control when output stalls, a remote track is muted or Safari returns with suspended playback; the disconnected-network recovery window is longer. This improves common browser interruptions but cannot guarantee glitch-free audio when the network or provider is unstable. No paid provider audio was generated during code-only tests.
+
 ## Saved Chats and local profiles
 
 Choose **Saved chats** in the sidebar to open a separate library with folders, pinned conversations, full-text search, and actions to rename, move or delete chats. Deleted chats require confirmation.
