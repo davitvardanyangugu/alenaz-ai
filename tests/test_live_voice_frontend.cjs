@@ -55,7 +55,7 @@ function setup({failToken=false}={}){
     document:{getElementById:get},
     window:{
       RTCPeerConnection:Peer,
-      AlenazVoice:{selected:()=>"marin",stopSpeech(){},isRecording:()=>false},
+      AlenazVoice:{selected:()=>"marin",armenianVariant:()=>"western",stopSpeech(){},isRecording:()=>false},
       AlenazLanguages:{translate:key=>(UI[language]||UI.en)[key]||key},
       addEventListener:(k,fn)=>(events[k]||=[]).push(fn)
     },
@@ -88,7 +88,7 @@ test("live call obtains short-lived token, connects WebRTC, mutes and releases m
   await tick();await tick();await tick();
   assert.equal(x.requests.length,2);
   assert.equal(x.requests[0].url,"/api/voice/realtime_session");
-  assert.deepEqual(JSON.parse(x.requests[0].options.body),{mode:"auto",voice:"marin"});
+  assert.deepEqual(JSON.parse(x.requests[0].options.body),{mode:"auto",voice:"marin",armenian_variant:"western"});
   assert.equal(x.requests[1].url,"https://api.openai.com/v1/realtime/calls");
   assert.equal(x.requests[1].options.headers.Authorization,"Bearer ek_mock_123");
   assert.equal(x.peer().remoteDescription.sdp,"mock-sdp-answer");
@@ -145,5 +145,19 @@ test("live voice UI changes to Armenian without translating the actual spoken tr
   assert.equal(x.get("muteLiveVoice").textContent,"Անջատել խոսափողը");
   x.get("muteLiveVoice").click();
   assert.equal(x.get("muteLiveVoice").textContent,"Միացնել խոսափողը");
+  x.get("endLiveVoice").click();
+});
+
+test("iPhone audio interruption offers a manual speaker recovery control",async()=>{
+  const x=setup();
+  x.get("liveVoiceButton").click();
+  await tick();await tick();await tick();
+  const track={addEventListener(){}};
+  x.peer().ontrack({streams:[{id:"remote-stream"}],track});
+  x.get("liveVoiceAudio").onwaiting();
+  assert.equal(x.get("enableLiveAudio").classList.contains("hidden"),false);
+  x.get("enableLiveAudio").click();
+  await tick();
+  assert.equal(x.get("enableLiveAudio").classList.contains("hidden"),true);
   x.get("endLiveVoice").click();
 });
