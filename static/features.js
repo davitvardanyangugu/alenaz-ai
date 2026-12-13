@@ -99,6 +99,7 @@
   }
   function openPrompts() {
     if (!modal) return;
+    window.AlenazLanguages?.ensureSection?.("prompts");
     previousFocus = document.activeElement;
     $("sidebar")?.classList.remove("open");
     modal.classList.remove("hidden");
