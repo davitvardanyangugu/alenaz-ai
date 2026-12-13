@@ -1,0 +1,19 @@
+/* Live realtime voice: accessible call UI; no global style changes. */
+.live-voice-launch{font-size:17px;line-height:1}
+.live-voice-launch.live-active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.live-voice-overlay{position:fixed;inset:0;z-index:5000;background:rgba(4,8,26,.85);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+.live-voice-overlay.hidden{display:none!important}
+.live-voice-panel{width:min(470px,100%);padding:28px 24px 22px;text-align:center;border:1px solid var(--stroke);border-radius:24px;background:var(--surface);color:var(--text);box-shadow:0 20px 90px rgba(0,0,0,.5)}
+.live-voice-kicker{font-size:10px;font-weight:900;letter-spacing:.19em;color:var(--accent);margin:0 0 12px}
+.live-voice-panel h2{font-size:21px;margin:0 0 20px;letter-spacing:-.025em}
+.live-voice-orb{width:128px;height:128px;margin:0 auto 22px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#b9a2ff,#7559d4 40%,#292b7e 90%);box-shadow:0 0 65px rgba(121,93,235,.4)}
+.live-voice-orb span{font-size:45px;color:white}
+#liveVoiceState{font-weight:800;font-size:14px;min-height:24px;margin:0 0 12px}
+.live-voice-caption{color:var(--muted);font-size:13px;line-height:1.5;min-height:35px;overflow-wrap:anywhere;margin:0 0 14px}
+#liveVoiceAudio{display:block;width:100%;max-height:44px;margin:0 auto 15px}
+.live-voice-controls{display:flex;gap:10px;justify-content:center}
+.live-voice-controls button{border-radius:12px;border:1px solid var(--stroke);font:inherit;font-weight:800;font-size:13px;padding:13px 22px;cursor:pointer}
+.live-voice-mute{background:var(--surface-2);color:var(--text)}
+.live-voice-end{background:#d93f5b;color:white;border-color:#d93f5b!important}
+.live-voice-note{font-size:11px;color:var(--muted);line-height:1.5;margin:18px 0 0}
+@media(max-width:480px){.live-voice-panel{padding:24px 16px 20px}.live-voice-orb{width:108px;height:108px}.live-voice-controls button{flex:1}.live-voice-overlay{align-items:center;padding:12px}}
