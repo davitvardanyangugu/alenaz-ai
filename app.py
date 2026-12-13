@@ -74,6 +74,28 @@ STT_HOURLY_LIMIT = int(os.getenv("ALENAZ_STT_HOURLY_LIMIT", "6"))
 REALTIME_MODEL = os.getenv("ALENAZ_REALTIME_MODEL", "gpt-realtime-2.1-mini")
 REALTIME_HOURLY_LIMIT = min(max(int(os.getenv("ALENAZ_REALTIME_HOURLY_LIMIT", "2")), 1), 4)
 VOICE_OPTIONS = frozenset({"marin", "cedar", "coral", "alloy", "sage", "nova"})
+ARMENIAN_VOICE_VARIANTS = frozenset({"auto", "eastern", "western"})
+
+def voice_armenian_variant(payload):
+    """Validate voice pronunciation preference; never reinterpret transcript content."""
+    value = payload.get("armenian_variant", "auto")
+    if not isinstance(value, str) or value not in ARMENIAN_VOICE_VARIANTS:
+        raise ValueError("Invalid Armenian voice variant.")
+    return value
+
+def armenian_voice_guidance(variant):
+    if variant == "eastern":
+        return ("When responding in Armenian, use natural Eastern Armenian as spoken "
+                "in Armenia, with Eastern Armenian vocabulary, pronunciation and "
+                "standard Eastern Armenian orthography. If another language is spoken, "
+                "answer in that language. Never translate into English by default.")
+    if variant == "western":
+        return ("When responding in Armenian, prefer natural Western Armenian wording, "
+                "Western Armenian pronunciation and customary Western Armenian "
+                "orthography for newly generated replies. Keep verbatim user "
+                "transcripts unchanged. If another language is spoken, follow it.")
+    return ("When responding in Armenian, listen for the speaker's Eastern or Western "
+            "Armenian variant and try to match it without translating to English.")
 MAX_AUDIO_UPLOAD_BYTES = 2 * 1024 * 1024
 # The browser ends live calls after ten minutes. This is not a provider-side billing cap.
 REALTIME_CLIENT_MAX_SECONDS = 600
@@ -920,6 +942,7 @@ def chat_stream():
         spoken = payload.get("voice_auto_language", False)
         if not isinstance(spoken, bool):
             raise ValueError("Invalid voice language option.")
+        variant = voice_armenian_variant(payload) if spoken else "auto"
         if spoken:
             language = "the language of the user's latest spoken message (automatically detected); change languages with the speaker"
         model_input = build_input(payload)
@@ -941,7 +964,8 @@ def chat_stream():
         try:
             stream = client.responses.create(
                 model=CHAT_MODEL,
-                instructions=instructions_for(mode, language),
+                instructions=instructions_for(mode, language)
+                    + (("\n\n" + armenian_voice_guidance(variant)) if spoken else ""),
                 input=model_input,
                 stream=True,
             )
@@ -974,6 +998,7 @@ def search():
         spoken = payload.get("voice_auto_language", False)
         if not isinstance(spoken, bool):
             raise ValueError("Invalid voice language option.")
+        variant = voice_armenian_variant(payload) if spoken else "auto"
         if spoken:
             language = "the language of the user's latest spoken message (automatically detected); change languages with the speaker"
         model_input = build_input(payload)
@@ -991,7 +1016,8 @@ def search():
     try:
         response = client.responses.create(
             model=CHAT_MODEL,
-            instructions=instructions_for(mode, language),
+            instructions=instructions_for(mode, language)
+                + (("\n\n" + armenian_voice_guidance(variant)) if spoken else ""),
             input=model_input,
             tools=[{"type": "web_search", "search_context_size": "low"}],
             tool_choice="required",
@@ -1046,8 +1072,9 @@ def image():
 def realtime_session():
     try:
         payload = parse_json_payload()
-        if set(payload) != {"mode", "voice"}:
-            raise ValueError("Only voice and tone mode are accepted.")
+        if not {"mode", "voice"} <= set(payload) or set(payload) - {"mode", "voice", "armenian_variant"}:
+            raise ValueError("Only voice, tone mode and Armenian variant are accepted.")
+        variant = voice_armenian_variant(payload)
         mode = validate_mode(payload)
         voice = payload.get("voice")
         if voice not in VOICE_OPTIONS:
@@ -1076,7 +1103,8 @@ def realtime_session():
         "Always respond in the latest spoken language. When producing an audio transcript, "
         "use that language's own writing system (Armenian letters for Armenian, Cyrillic "
         "for Russian, Arabic script for Arabic, etc). NEVER translate or romanize a "
-        "speaker's words into English unless they explicitly request translation."
+        "speaker's words into English unless they explicitly request translation. "
+        + armenian_voice_guidance(variant)
     )
     configuration = {
         "expires_after": {"anchor": "created_at", "seconds": 30},
@@ -1192,6 +1220,12 @@ def voice_speak():
         payload = parse_json_payload()
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
+    try:
+        if set(payload) - {"text", "voice", "speed", "armenian_variant"}:
+            raise ValueError("Unsupported voice option.")
+        variant = voice_armenian_variant(payload)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
     text = payload.get("text")
     voice = payload.get("voice", "marin")
     speed = payload.get("speed", 1.0)
@@ -1216,7 +1250,10 @@ def voice_speak():
                 "Speak in a warm, natural conversational voice, at a comfortable pace. "
                 "Use the language of the input text and pronounce it naturally when supported. "
                 "Do not announce emojis, formatting marks, or citations. "
-                "Speak only the provided text."
+                "Speak only the provided text. Do not skip, duplicate or cut off words. "
+                "For Armenian speech follow the preferred dialect pronunciation where supported "
+                "without altering the written input. "
+                + armenian_voice_guidance(variant)
             ),
             speed=float(speed),
             response_format="mp3",
