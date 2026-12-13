@@ -106,3 +106,15 @@ test("15 common languages have instant core dashboard labels without waiting for
   window.AlenazLanguages.choose("tr");
   assert.equal(window.AlenazLanguages.translate("home"),"Home");
 });
+
+test("newer voice and library UI uses Armenian and Russian immediately",()=>{
+  const {window}=setup();
+  window.AlenazLanguages.choose("hy");
+  assert.equal(window.AlenazLanguages.translate("voiceTitle"),"Խոսիր Alenaz-ի հետ ուղիղ");
+  assert.equal(window.AlenazLanguages.translate("guiEndCall"),"Ավարտել զանգը");
+  assert.equal(window.AlenazLanguages.translate("noteTranscribing"),"Խոսքը վերածվում է տեքստի…");
+  assert.equal(window.AlenazLanguages.translate("libPinned"),"Ամրացված");
+  window.AlenazLanguages.choose("ru");
+  assert.equal(window.AlenazLanguages.translate("guiMute"),"Выключить микрофон");
+  assert.equal(window.AlenazLanguages.translate("libMoveConfirm"),"Переместить чат");
+});
