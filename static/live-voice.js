@@ -12,7 +12,25 @@ const DEFAULT_SECONDS=600;
 let peer=null,media=null,channel=null,abort=null,expiryTimer=null;
 let ticker=null,connectionTimer=null,active=false,connecting=false,muted=false;
 let generation=0,started=0,assistantText="";
-const status=message=>{if(statusLabel)statusLabel.textContent=message;};
+const t=key=>window.AlenazLanguages?.translate?.(key)||key;
+let currentStatusKey="liveConnecting",captionKey=null;
+function status(key){currentStatusKey=key;if(statusLabel)statusLabel.textContent=t(key);}
+function captionStatus(key){captionKey=key;if(caption)caption.textContent=t(key);}
+function setControl(el,key){
+  if(!el)return;
+  const child=el.querySelector?.(".gui-button-label");
+  if(child){child.setAttribute("data-alenaz-i18n",key);child.textContent=t(key);}
+  else el.textContent=t(key);
+}
+function refreshLanguage(){
+  status(currentStatusKey);
+  if(captionKey)captionStatus(captionKey);
+  if(openButton){openButton.title=t(active||connecting?"guiCallOpen":"guiStartCall");openButton.setAttribute("aria-label",openButton.title);}
+  setControl(muteButton,muted?"guiUnmute":"guiMute");
+  setControl(closeButton,"guiEndCall");setControl(retryButton,"guiRetryCall");setControl(speakerButton,"guiSpeaker");
+}
+window.addEventListener("alenaz:language-changed",refreshLanguage);
+window.addEventListener("alenaz:ui-translated",refreshLanguage);
 const visible=(el,on)=>el?.classList.toggle("hidden",!on);
 const formatTime=seconds=>{
   const n=Math.max(0,Math.floor(seconds));
@@ -21,7 +39,7 @@ const formatTime=seconds=>{
 function display(speaker,text){
   if(!caption)return;
   const value=String(text||"").trim().slice(0,600);
-  if(value)caption.textContent=speaker+": "+value;
+  if(value){captionKey=null;caption.textContent=t(speaker)+": "+value;}
 }
 function timeDisplay(seconds=0){
   if(timerLabel)timerLabel.textContent=formatTime(seconds)+" / "+formatTime(DEFAULT_SECONDS);
@@ -30,8 +48,8 @@ function setUi(show){
   visible(dialog,show);
   openButton?.setAttribute("aria-pressed",String(show&&(active||connecting)));
   openButton?.classList.toggle("live-active",show&&(active||connecting));
-  if(openButton)openButton.title=show?"Live call open":"Start a live voice conversation";
-  if(muteButton){muteButton.textContent="Mute mic";muteButton.setAttribute("aria-pressed","false");}
+  if(openButton){openButton.title=t(show?"guiCallOpen":"guiStartCall");openButton.setAttribute("aria-label",openButton.title);}
+  if(muteButton){muteButton.setAttribute("aria-pressed","false");setControl(muteButton,"guiMute");}
   muted=false;
 }
 function clean(){
@@ -51,8 +69,8 @@ function end(reason){
   setUi(false);
   visible(retryButton,false);
   visible(speakerButton,false);
-  status(reason||"Call ended.");
-  if(reason&&$("voiceStatus"))$("voiceStatus").textContent=reason;
+  status(reason||"liveEnded");
+  if(reason&&$("voiceStatus"))$("voiceStatus").textContent=t(reason);
 }
 function fail(reason){
   generation++;
@@ -62,7 +80,7 @@ function fail(reason){
   status(reason);
   visible(retryButton,true);
   visible(speakerButton,false);
-  if(caption)caption.textContent="Check your microphone permission and internet connection, or send a voice message instead.";
+  captionStatus("liveCheckPermission");
   if(timerLabel)timeDisplay();
 }
 function handleEvent(raw){
@@ -71,16 +89,16 @@ function handleEvent(raw){
   switch(event?.type){
     case "session.created":
     case "session.updated":
-      status("Connected. Speak naturally in your language.");break;
+      status("liveConnected");break;
     case "input_audio_buffer.speech_started":
-      status("Listening…");break;
+      status("liveListening");break;
     case "input_audio_buffer.speech_stopped":
-      status("Thinking…");break;
+      status("liveThinking");break;
     case "conversation.item.input_audio_transcription.completed":
       // Avoid browser translation of captions; show the provider's original script.
       display("You",event.transcript);break;
     case "response.created":
-      assistantText="";status("Alenaz is answering…");break;
+      assistantText="";status("liveAnswering");break;
     case "response.output_audio_transcript.delta":
     case "response.audio_transcript.delta":
       assistantText+=(event.delta||"");
@@ -89,9 +107,9 @@ function handleEvent(raw){
     case "response.audio_transcript.done":
       display("Alenaz",event.transcript||assistantText);break;
     case "response.done":
-      status("Your turn. Keep talking.");break;
+      status("liveYourTurn");break;
     case "error":
-      status("Alenaz received an audio error. If it persists, end the call and reconnect.");break;
+      status("liveAudioError");break;
   }
 }
 function waitForIce(pc){
@@ -101,7 +119,7 @@ function waitForIce(pc){
     const stop=()=>{clearTimeout(timer);pc.removeEventListener("icegatheringstatechange",check);};
     const check=()=>{if(pc.iceGatheringState==="complete"){stop();resolve();}};
     pc.addEventListener("icegatheringstatechange",check);
-    timer=setTimeout(()=>{stop();reject(new Error("The microphone connection timed out."));},8000);
+    timer=setTimeout(()=>{stop();reject(new Error("liveIceTimeout"));},8000);
   });
 }
 async function fetchWithDeadline(url,options,ms){
@@ -112,26 +130,26 @@ async function fetchWithDeadline(url,options,ms){
   finally{clearTimeout(t);if(abort===controller)abort=null;}
 }
 async function enableAudio(){
-  if(!player?.srcObject){status("Waiting for Alenaz's audio stream…");return;}
+  if(!player?.srcObject){status("liveAudioWait");return;}
   try{
     player.muted=false;
     await player.play();
     visible(speakerButton,false);
-    status("Speaker enabled. You can talk now.");
+    status("liveSpeakerEnabled");
   }catch(_){
     visible(speakerButton,true);
-    status("Tap Enable speaker again, or allow audio playback in Safari.");
+    status("liveTapSpeaker");
   }
 }
 async function start(){
-  if(active||connecting){end("Call ended.");return;}
+  if(active||connecting){end("liveEnded");return;}
   if(window.AlenazVoice?.isRecording?.()){
-    if($("voiceStatus"))$("voiceStatus").textContent="Stop the voice message recording before starting a call.";
+    if($("voiceStatus"))$("voiceStatus").textContent=t("liveRecordingFirst");
     return;
   }
   if(!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia){
     setUi(true);
-    fail("Live calling requires HTTPS and a browser with WebRTC microphone support.");
+    fail("liveUnsupported");
     return;
   }
   window.AlenazVoice?.stopSpeech?.();
@@ -139,15 +157,15 @@ async function start(){
   connecting=true;setUi(true);
   visible(retryButton,false);visible(speakerButton,false);
   timeDisplay();
-  if(caption)caption.textContent="Listening automatically. Captions should appear in the original writing system.";
-  status("Requesting microphone access…");
+  captionStatus("liveIntroCaption");
+  status("liveRequestingMic");
   try{
     const localStream=await navigator.mediaDevices.getUserMedia({
       audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}
     });
     if(id!==generation){localStream.getTracks().forEach(t=>t.stop());return;}
     media=localStream;
-    status("Connecting to Alenaz's voice service…");
+    status("liveStartingService");
     const session=await fetchWithDeadline("/api/voice/realtime_session",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
@@ -157,22 +175,22 @@ async function start(){
       })
     },15000);
     const response=await session.json().catch(()=>({}));
-    if(!session.ok)throw Error(response.error||"Could not start the voice service.");
+    if(!session.ok)throw Error(session.status===429?"liveRateLimited":"liveVoiceStartFailed");
     if(typeof response.client_secret!=="string" || !response.client_secret.startsWith("ek_"))
-      throw Error("Voice provider did not supply a valid connection token.");
+      throw Error("liveInvalidToken");
     if(id!==generation)return;
 
     const connection=new RTCPeerConnection();
     peer=connection;
     connection.onconnectionstatechange=()=>{
       if(id!==generation)return;
-      if(connection.connectionState==="failed")fail("Voice connection failed. Check your connection and retry.");
+      if(connection.connectionState==="failed")fail("liveRetryNetwork");
       if(connection.connectionState==="disconnected"){
-        status("Reconnecting audio…");
+        status("liveReconnecting");
         if(connectionTimer)clearTimeout(connectionTimer);
         connectionTimer=setTimeout(()=>{
           if(id===generation&&connection.connectionState==="disconnected")
-            fail("Audio connection was lost. Tap Retry call.");
+            fail("liveConnectionLost");
         },6000);
       }else if(connectionTimer){clearTimeout(connectionTimer);connectionTimer=null;}
     };
@@ -181,25 +199,25 @@ async function start(){
       player.srcObject=event.streams?.[0]||new MediaStream([event.track]);
       player.autoplay=true;player.playsInline=true;player.muted=false;
       void player.play().then(()=>visible(speakerButton,false))
-        .catch(()=>{visible(speakerButton,true);status("Tap Enable speaker to hear Alenaz.");});
+        .catch(()=>{visible(speakerButton,true);status("liveSpeakerNeeded");});
     };
     localStream.getTracks().forEach(track=>connection.addTrack(track,localStream));
     channel=connection.createDataChannel("oai-events");
     channel.addEventListener("message",ev=>handleEvent(ev.data));
     channel.addEventListener("open",()=>{if(id===generation)status("Connected. Talk naturally in your language.");});
-    channel.addEventListener("close",()=>{if(id===generation&&active)fail("The voice channel closed. Tap Retry call.");});
+    channel.addEventListener("close",()=>{if(id===generation&&active)fail("liveChannelClosed");});
 
     const offer=await connection.createOffer();
     await connection.setLocalDescription(offer);
     await waitForIce(connection);
     if(id!==generation)return;
-    status("Starting the call…");
+    status("liveStartingCall");
     const answer=await fetchWithDeadline("https://api.openai.com/v1/realtime/calls",{
       method:"POST",
       headers:{Authorization:"Bearer "+response.client_secret,"Content-Type":"application/sdp"},
       body:connection.localDescription.sdp,
     },18000);
-    if(!answer.ok)throw Error("The voice provider could not connect the call ("+answer.status+").");
+    if(!answer.ok)throw Error("liveProviderFailed");
     const sdp=await answer.text();
     if(id!==generation)return;
     await connection.setRemoteDescription({type:"answer",sdp});
@@ -214,32 +232,34 @@ async function start(){
     const tick=()=>{
       const elapsed=Math.floor((Date.now()-started)/1000);
       timeDisplay(elapsed);
-      if(Date.now()>=until)end("Ten-minute call limit reached. Start another call if available.");
+      if(Date.now()>=until)end("liveTimeLimit");
     };
     ticker=setInterval(tick,1000);tick();
-    expiryTimer=setTimeout(()=>end("Ten-minute call limit reached. Start another call if available."),maxSeconds*1000);
+    expiryTimer=setTimeout(()=>end("liveTimeLimit"),maxSeconds*1000);
   }catch(error){
     if(id!==generation)return;
-    const message=error?.name==="NotAllowedError"?"Microphone access was denied. Allow it in Safari settings and retry."
-      :error?.name==="AbortError"?"Voice connection timed out. Check your connection and retry."
-      :error?.message||"Live voice is temporarily unavailable.";
+    const valid=new Set(["liveVoiceStartFailed","liveRateLimited","liveInvalidToken","liveProviderFailed","liveIceTimeout"]);
+    const message=error?.name==="NotAllowedError"?"liveMicDenied"
+      :error?.name==="AbortError"?"liveTimeout"
+      :valid.has(error?.message)?error.message:"liveUnavailable";
     fail(message);
   }
 }
-openButton?.addEventListener("click",()=>{if(dialog&&!dialog.classList.contains("hidden"))end("Call ended.");else void start();});
-closeButton?.addEventListener("click",()=>end("Call ended."));
+openButton?.addEventListener("click",()=>{if(dialog&&!dialog.classList.contains("hidden"))end("liveEnded");else void start();});
+closeButton?.addEventListener("click",()=>end("liveEnded"));
 retryButton?.addEventListener("click",()=>{end();void start();});
 speakerButton?.addEventListener("click",()=>{void enableAudio();});
 muteButton?.addEventListener("click",()=>{
   if(!media)return;
   muted=!muted;
   media.getAudioTracks().forEach(t=>{t.enabled=!muted;});
-  muteButton.textContent=muted?"Unmute mic":"Mute mic";
+  setControl(muteButton,muted?"guiUnmute":"guiMute");
   muteButton.setAttribute("aria-pressed",String(muted));
-  status(muted?"Microphone muted.":"Microphone on. Keep talking.");
+  status(muted?"liveMicMuted":"liveMicOn");
 });
-dialog?.addEventListener("keydown",event=>{if(event.key==="Escape")end("Call ended.");});
+dialog?.addEventListener("keydown",event=>{if(event.key==="Escape")end("liveEnded");});
 window.addEventListener("alenaz:before-chat-switch",()=>{if(active||connecting)end();});
 window.addEventListener("pagehide",()=>{if(active||connecting)end();});
+refreshLanguage();
 window.AlenazLiveVoice={isActive:()=>connecting||active,end};
 })();
