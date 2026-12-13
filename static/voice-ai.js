@@ -100,7 +100,7 @@ async function play(input,button){
     }
   }finally{if(abort?.signal===signal)abort=null;}
 }
-let recorder=null,stream=null,chunks=[],timer=null,recording=false,busy=false;
+let recorder=null,stream=null,chunks=[],timer=null,recording=false,busy=false,pendingVoiceTurn=false;
 function resetMic(){
   recording=false;
   if(timer){clearTimeout(timer);timer=null;}
@@ -127,8 +127,19 @@ async function transcribe(blob,mime){
     const transcript=String(answer.text||"").trim();
     if(!transcript)throw Error("No clear speech was detected.");
     const input=$("promptInput");
-    if(input){input.value=input.value.trim()?input.value.trim()+"\n"+transcript:transcript;input.dispatchEvent(new Event("input",{bubbles:true}));input.focus();}
-    status("Transcript added. Review it and press Send.");
+    const canAutoSend = !!input && !input.value.trim() && !$("sendButton")?.classList.contains("stop-button");
+    if(input){
+      input.value=input.value.trim()?input.value.trim()+"\n"+transcript:transcript;
+      input.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+    if(canAutoSend){
+      pendingVoiceTurn=true;
+      status("Voice message sent — Alenaz is replying in the language you spoke…");
+      $("sendButton")?.click();
+    } else {
+      status("Speech added to your draft. Review it and press Send.");
+      input?.focus();
+    }
   }catch(err){status(err.message||"Voice transcription failed.");}
   finally{busy=false;if(button)button.disabled=false;resetMic();}
 }
@@ -138,6 +149,9 @@ function stopRecording(){
 }
 async function toggleRecording(){
   if(busy)return;
+  if(window.AlenazLiveVoice?.isActive?.()){
+    status("End your live voice call before recording a voice message.");return;
+  }
   if(recording){stopRecording();return;}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
     status("Microphone recording is unavailable. Try an up-to-date Safari or Chrome browser.");
@@ -162,5 +176,10 @@ async function toggleRecording(){
     timer=setTimeout(stopRecording,20000);
   }catch(_){resetMic();status("Microphone permission unavailable. Check your browser settings.");}
 }
-window.AlenazVoice={play,stopSpeech,toggleRecording,selected:()=>voice};
+window.addEventListener("alenaz:voice-reply", event=>{
+  const response = event?.detail?.text;
+  if(response)void play(response);
+});
+window.AlenazVoice={play,stopSpeech,toggleRecording,selected:()=>voice,
+  consumePendingVoiceTurn:()=>{const active=pendingVoiceTurn;pendingVoiceTurn=false;return active;}};
 })();
