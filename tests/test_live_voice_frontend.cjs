@@ -16,12 +16,13 @@ class Element {
       toggle(k,enabled){if(enabled)this.add(k);else this.remove(k);}
     };
     this.pause=()=>{};
+    this.play=async()=>{};
   }
   addEventListener(k,fn){(this.listeners[k]||=[]).push(fn)}
   click(){for(const fn of this.listeners.click||[])fn({target:this})}
   setAttribute(k,v){this.attributes[k]=v}
 }
-function setup(){
+function setup({failToken=false}={}){
   const elements=new Map(),tracks=[{enabled:true,stopped:false,stop(){this.stopped=true;}}],events={};
   const get=id=>elements.get(id)||(elements.set(id,new Element(id)),elements.get(id));
   const requests=[];
@@ -54,11 +55,11 @@ function setup(){
     })}},
     RTCPeerConnection:Peer,
     MediaStream:class{},
-    AbortController,clearTimeout,setTimeout,
+    AbortController,clearTimeout,setTimeout,clearInterval,setInterval,
     fetch:async(url,options)=>{
       requests.push({url,options});
       if(url==="/api/voice/realtime_session")return {
-        ok:true,json:async()=>({client_secret:"ek_mock_123",max_seconds:240})
+        ok:!failToken,json:async()=>failToken?({error:"Unable to start live voice."}):({client_secret:"ek_mock_123",max_seconds:600})
       };
       if(url==="https://api.openai.com/v1/realtime/calls")return {
         ok:true,text:async()=>"mock-sdp-answer"
@@ -80,6 +81,7 @@ test("live call obtains short-lived token, connects WebRTC, mutes and releases m
   assert.equal(x.requests[1].url,"https://api.openai.com/v1/realtime/calls");
   assert.equal(x.requests[1].options.headers.Authorization,"Bearer ek_mock_123");
   assert.equal(x.peer().remoteDescription.sdp,"mock-sdp-answer");
+  assert.equal(x.get("liveVoiceTimer").textContent,"00:00 / 10:00");
   assert.equal(x.get("liveVoiceButton").attributes["aria-pressed"],"true");
   x.get("muteLiveVoice").click();
   assert.equal(x.tracks[0].enabled,false);
@@ -97,4 +99,25 @@ test("chat navigation ends an open live call",async()=>{
   for(const listener of x.events["alenaz:before-chat-switch"]||[])listener({});
   assert.equal(x.tracks[0].stopped,true);
   assert.equal(x.peer().closed,true);
+});
+
+test("voice service errors stay visible with a retry action, rather than flashing away",async()=>{
+  const x=setup({failToken:true});
+  x.get("liveVoiceButton").click();
+  await tick();await tick();await tick();
+  assert.equal(x.get("liveVoiceDialog").classList.contains("hidden"),false);
+  assert.equal(x.get("retryLiveVoice").classList.contains("hidden"),false);
+  assert.match(x.get("liveVoiceState").textContent,/Unable to start live voice/);
+  assert.equal(x.tracks[0].stopped,true);
+  x.get("endLiveVoice").click();
+  assert.equal(x.get("liveVoiceDialog").classList.contains("hidden"),true);
+});
+test("captions remain native script, not automatically translated",async()=>{
+  const x=setup();
+  x.get("liveVoiceButton").click();
+  await tick();await tick();await tick();
+  const event={type:"conversation.item.input_audio_transcription.completed",transcript:"Բարև աշխարհ"};
+  x.peer().channel.listeners.message[0]({data:JSON.stringify(event)});
+  assert.equal(x.get("liveVoiceCaption").textContent,"You: Բարև աշխարհ");
+  x.get("endLiveVoice").click();
 });

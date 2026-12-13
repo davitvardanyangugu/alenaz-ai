@@ -10,7 +10,14 @@
 .live-voice-orb span{font-size:45px;color:white}
 #liveVoiceState{font-weight:800;font-size:14px;min-height:24px;margin:0 0 12px}
 .live-voice-caption{color:var(--muted);font-size:13px;line-height:1.5;min-height:35px;overflow-wrap:anywhere;margin:0 0 14px}
-#liveVoiceAudio{display:block;width:100%;max-height:44px;margin:0 auto 15px}
+#liveVoiceAudio{display:none!important}
+.live-voice-timer{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.1em;margin:0 0 12px}
+.live-voice-audio-actions{display:flex;justify-content:center;gap:10px;margin:2px auto 15px}
+.live-voice-audio-actions button{padding:11px 18px;border-radius:12px;border:1px solid var(--stroke);font:inherit;font-size:12px;font-weight:800;color:var(--text);background:var(--surface-2);cursor:pointer}
+.live-voice-audio-actions button.hidden{display:none!important}
+.live-voice-retry{border-color:var(--accent)!important;color:var(--accent)!important}
+.live-voice-speaker{background:var(--accent)!important;color:var(--accent-ink)!important}
+.live-voice-caption.notranslate{unicode-bidi:plaintext;white-space:pre-wrap;direction:auto}
 .live-voice-controls{display:flex;gap:10px;justify-content:center}
 .live-voice-controls button{border-radius:12px;border:1px solid var(--stroke);font:inherit;font-weight:800;font-size:13px;padding:13px 22px;cursor:pointer}
 .live-voice-mute{background:var(--surface-2);color:var(--text)}
