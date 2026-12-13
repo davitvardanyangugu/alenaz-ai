@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
+  const t=(key,fallback)=>window.AlenazLanguages?.translate?.(key)||fallback;
   const DRAFT_KEY = "alenaz_drafts_v1";
   const FAVORITES_KEY = "alenaz_prompt_favorites_v1";
   const PROMPTS = [
@@ -114,7 +115,7 @@
     if (!filters) return;
     filters.replaceChildren();
     ["All","Favorites","Study","Creative","Code","Everyday"].forEach(group=>{
-      const button = make("button","prompt-filter" + (selectedGroup === group ? " selected" : ""),group);
+      const button = make("button","prompt-filter" + (selectedGroup === group ? " selected" : ""),t("promptGroup"+group,group));
       button.type = "button";
       button.setAttribute("aria-pressed",String(selectedGroup === group));
       button.addEventListener("click",()=>{selectedGroup = group;renderPrompts();});
@@ -125,7 +126,8 @@
     window.AlenazLibrary?.close();
     const input = $("promptInput");
     if (!input) return;
-    input.value = input.value.trim() ? input.value.trimEnd() + "\n\n" + prompt.prompt : prompt.prompt;
+    const selectedTemplate=t("template_"+prompt.id+"_prompt",prompt.prompt);
+    input.value = input.value.trim() ? input.value.trimEnd() + "\n\n" + selectedTemplate : selectedTemplate;
     const mode = $("modeSelect");
     if (mode) {
       mode.value = prompt.mode;
@@ -142,27 +144,27 @@
     const query = (search?.value || "").trim().toLocaleLowerCase();
     const visible = PROMPTS.filter(p=>
       (selectedGroup === "All" || (selectedGroup === "Favorites" ? !!favorites[p.id] : p.group === selectedGroup)) &&
-      (p.title + " " + p.description + " " + p.prompt).toLocaleLowerCase().includes(query)
+      (t("template_"+p.id+"_title",p.title)+" "+t("template_"+p.id+"_desc",p.description)+" "+t("template_"+p.id+"_prompt",p.prompt)).toLocaleLowerCase().includes(query)
     );
     if (!visible.length) {
-      cards.appendChild(make("p","prompt-empty","No matching prompts. Try another category or search."));
+      cards.appendChild(make("p","prompt-empty",t("promptNoMatch","No matching prompts. Try another category or search.")));
       return;
     }
     visible.forEach(p=>{
       const card = make("article","prompt-card");
       const header = make("div","prompt-card-header");
-      const tag = make("span","prompt-tag",p.group);
+      const tag = make("span","prompt-tag",t("promptGroup"+p.group,p.group));
       const star = make("button","prompt-star",favorites[p.id] ? "★" : "☆");
       star.type = "button";
-      star.title = favorites[p.id] ? "Remove from favorites" : "Add to favorites";
+      star.title = favorites[p.id] ? t("promptRemoveFavorite","Remove from favorites") : t("promptAddFavorite","Add to favorites");
       star.setAttribute("aria-label",star.title);
       star.setAttribute("aria-pressed",String(!!favorites[p.id]));
       star.addEventListener("click",()=>{if(favorites[p.id]) delete favorites[p.id]; else favorites[p.id] = true;saveFavorites();renderPrompts();});
       header.append(tag,star);
-      const title = make("h3","",p.title);
-      const description = make("p","",p.description);
-      const preview = make("p","prompt-example",p.prompt);
-      const use = make("button","prompt-use","Use prompt ↗");
+      const title = make("h3","",t("template_"+p.id+"_title",p.title));
+      const description = make("p","",t("template_"+p.id+"_desc",p.description));
+      const preview = make("p","prompt-example",t("template_"+p.id+"_prompt",p.prompt));
+      const use = make("button","prompt-use",t("promptUse","Use prompt ↗"));
       use.type = "button";
       use.addEventListener("click",()=>usePrompt(p));
       card.append(header,title,description,preview,use);
@@ -183,6 +185,8 @@
     }
   });
   search?.addEventListener("input",renderPrompts);
+  window.addEventListener("alenaz:language-changed",renderPrompts);
+  window.addEventListener("alenaz:ui-translated",renderPrompts);
 
   function exportMarkdown() {
     const conversation = typeof currentConversation === "function" ? currentConversation() : null;
