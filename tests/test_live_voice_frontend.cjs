@@ -26,7 +26,15 @@ function setup({failToken=false}={}){
   const elements=new Map(),tracks=[{enabled:true,stopped:false,stop(){this.stopped=true;}}],events={};
   const get=id=>elements.get(id)||(elements.set(id,new Element(id)),elements.get(id));
   const requests=[];
-  let peer=null;
+  let peer=null,language="en";
+  const UI={
+    en:{guiYou:"You",guiMute:"Mute mic",guiUnmute:"Unmute mic",guiEndCall:"End call",
+      liveVoiceStartFailed:"Unable to start live voice.",liveConnected:"Connected. Speak naturally in your language.",
+      liveListening:"Listening…",liveThinking:"Thinking…"},
+    hy:{guiYou:"Դու",guiMute:"Անջատել խոսափողը",guiUnmute:"Միացնել խոսափողը",
+      guiEndCall:"Ավարտել զանգը",liveVoiceStartFailed:"Չհաջողվեց գործարկել ձայնային ծառայությունը։",
+      liveConnected:"Կապը հաստատված է։ Խոսիր քո լեզվով։",liveListening:"Լսում եմ…",liveThinking:"Մտածում եմ…"}
+  };
   class Channel{
     constructor(){this.listeners={}}
     addEventListener(name,fn){(this.listeners[name]||=[]).push(fn)}
@@ -48,6 +56,7 @@ function setup({failToken=false}={}){
     window:{
       RTCPeerConnection:Peer,
       AlenazVoice:{selected:()=>"marin",stopSpeech(){},isRecording:()=>false},
+      AlenazLanguages:{translate:key=>(UI[language]||UI.en)[key]||key},
       addEventListener:(k,fn)=>(events[k]||=[]).push(fn)
     },
     navigator:{mediaDevices:{getUserMedia:async()=>({
@@ -68,7 +77,9 @@ function setup({failToken=false}={}){
     },
   });
   vm.runInContext(code,context);
-  return {context,get,events,tracks,requests,peer:()=>peer};
+  return {context,get,events,tracks,requests,peer:()=>peer,
+    setLanguage(code){language=code;for(const fn of events["alenaz:language-changed"]||[])fn({detail:{language:code}});}
+  };
 }
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
 test("live call obtains short-lived token, connects WebRTC, mutes and releases microphone",async()=>{
@@ -119,5 +130,20 @@ test("captions remain native script, not automatically translated",async()=>{
   const event={type:"conversation.item.input_audio_transcription.completed",transcript:"Բարև աշխարհ"};
   x.peer().channel.listeners.message[0]({data:JSON.stringify(event)});
   assert.equal(x.get("liveVoiceCaption").textContent,"You: Բարև աշխարհ");
+  x.get("endLiveVoice").click();
+});
+
+test("live voice UI changes to Armenian without translating the actual spoken transcript",async()=>{
+  const x=setup();
+  x.get("liveVoiceButton").click();
+  await tick();await tick();await tick();
+  const event={type:"conversation.item.input_audio_transcription.completed",transcript:"Բարև աշխարհ"};
+  x.peer().channel.listeners.message[0]({data:JSON.stringify(event)});
+  x.setLanguage("hy");
+  assert.equal(x.get("liveVoiceCaption").textContent,"Դու: Բարև աշխարհ");
+  assert.equal(x.get("liveVoiceState").textContent,"Կապը հաստատված է։ Խոսիր քո լեզվով։");
+  assert.equal(x.get("muteLiveVoice").textContent,"Անջատել խոսափողը");
+  x.get("muteLiveVoice").click();
+  assert.equal(x.get("muteLiveVoice").textContent,"Միացնել խոսափողը");
   x.get("endLiveVoice").click();
 });
