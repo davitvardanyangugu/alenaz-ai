@@ -370,5 +370,13 @@
   "planSaveError": "Could not save locally. Check browser storage settings.",
   "planReportEmpty": "Open a conversation with messages before exporting a report.",
   "planPopupBlocked": "Allow popups for Alenaz to open the printable report.",
-  "planReportOpened": "Report opened. Choose Print / Save as PDF in the new tab."
+  "planReportOpened": "Report opened. Choose Print / Save as PDF in the new tab.",
+  "armVariantLabel": "Armenian voice pronunciation",
+  "armVariantAuto": "Automatic — follow the speaker",
+  "armVariantEastern": "Eastern Armenian (Հայաստան)",
+  "armVariantWestern": "Western Armenian (Արեւմտահայերէն)",
+  "armVariantHelp": "For Armenian Listen, voice notes and live calls. Other languages follow the speaker. Exact accents depend on AI voice support.",
+  "noteAudioInterrupted": "Audio was interrupted. Tap Listen again to resume.",
+  "noteVoiceRetry": "Playback needs another tap on iPhone. Tap Listen again; your clip is cached.",
+  "liveAudioInterrupted": "Audio paused or interrupted. Tap Enable speaker to restore sound."
 }
