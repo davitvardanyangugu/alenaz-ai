@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='library.css') }}?v=library-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='subscriptions.css') }}?v=subscriptions-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='premium-lab.css') }}?v=beta-1">
-  <link rel="stylesheet" href="{{ url_for('static', filename='voice-ai.css') }}?v=ai-voice-v1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='voice-ai.css') }}?v=armenian-voice-v2">
   <link rel="stylesheet" href="{{ url_for('static', filename='live-voice.css') }}?v=ui-custom-v3">
   <link rel="stylesheet" href="{{ url_for('static', filename='custom-gui.css') }}?v=gui-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='features.css') }}?v=features-v1">
@@ -260,6 +260,15 @@
         </select>
         <small data-alenaz-i18n="voiceAiHelp">AI voice works in supported languages. New audio has hourly limits; recently cached clips replay without new generation. Recordings and messages are processed by the AI provider.</small>
       </label>
+      <label class="setting-field alenaz-ai-voice-field alenaz-armenian-variant-field">
+        <span data-alenaz-i18n="armVariantLabel">Armenian voice pronunciation</span>
+        <select id="armenianVoiceVariant" aria-label="Armenian voice pronunciation" data-alenaz-i18n-aria="armVariantLabel">
+          <option value="auto" data-alenaz-i18n="armVariantAuto">Automatic — follow the speaker</option>
+          <option value="eastern" data-alenaz-i18n="armVariantEastern">Eastern Armenian (Հայաստան)</option>
+          <option value="western" data-alenaz-i18n="armVariantWestern">Western Armenian (Արեւմտահայերէն)</option>
+        </select>
+        <small data-alenaz-i18n="armVariantHelp">Used for Armenian voice notes, Listen and live calls. Other languages follow the speaker. AI pronunciation may vary.</small>
+      </label>
       <label class="setting-row"><span><strong id="compactLabel">Compact conversations</strong><small id="compactDesc">Display messages closer together.</small></span><input type="checkbox" id="compactToggle"></label>
       <button class="setting-language-button" id="languageSettingButton" type="button"><span><strong id="languageSettingTitle">🌐 Languages</strong><small id="languageSettingDescription">Interface &amp; AI response language</small></span><span id="languageCurrentChoice">English</span></button>
       <div class="settings-privacy-note" role="note">
@@ -432,10 +441,10 @@
     </section>
   </div>
 
-  <script src="{{ url_for('static', filename='app.js') }}?v=ui-custom-v4"></script>
-  <script src="{{ url_for('static', filename='voice-ai.js') }}?v=ui-custom-v4" defer></script>
-  <script src="{{ url_for('static', filename='live-voice.js') }}?v=ui-custom-v3" defer></script>
-  <script src="{{ url_for('static', filename='languages.js') }}?v=languages-v5"></script>
+  <script src="{{ url_for('static', filename='app.js') }}?v=armenian-voice-v5"></script>
+  <script src="{{ url_for('static', filename='voice-ai.js') }}?v=armenian-voice-v5" defer></script>
+  <script src="{{ url_for('static', filename='live-voice.js') }}?v=armenian-voice-v4" defer></script>
+  <script src="{{ url_for('static', filename='languages.js') }}?v=languages-v6"></script>
   <script src="{{ url_for('static', filename='studio.js') }}?v=studio-v4" defer></script>
   <script src="{{ url_for('static', filename='library.js') }}?v=library-i18n-v2" defer></script>
   <script src="{{ url_for('static', filename='features.js') }}?v=features-i18n-v2" defer></script>
