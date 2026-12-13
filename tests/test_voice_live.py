@@ -45,7 +45,7 @@ class VoiceLiveTests(unittest.TestCase):
             })
         self.assertEqual(result.status_code,200)
         self.assertEqual(result.json["client_secret"],"ek_safe-ephemeral-token")
-        self.assertEqual(result.json["max_seconds"],240)
+        self.assertEqual(result.json["max_seconds"],600)
         self.assertNotIn("sk-server-secret",result.get_data(as_text=True))
         req=open_call.call_args.args[0]
         self.assertEqual(req.full_url,"https://api.openai.com/v1/realtime/client_secrets")
@@ -54,9 +54,34 @@ class VoiceLiveTests(unittest.TestCase):
         self.assertEqual(body["session"]["type"],"realtime")
         self.assertEqual(body["session"]["output_modalities"],["audio"])
         self.assertEqual(body["session"]["audio"]["output"]["voice"],"marin")
+        self.assertEqual(body["session"]["audio"]["input"]["transcription"]["model"],"gpt-transcribe")
+        self.assertIn("Armenian letters",body["session"]["audio"]["input"]["transcription"]["prompt"])
         self.assertEqual(body["expires_after"]["seconds"],30)
         self.assertIn("Strong Swearing mode",body["session"]["instructions"])
         self.assertNotIn("sk-server-secret",json.dumps(body))
+
+    def test_quota_accepts_new_categories_without_keyerror(self):
+        # Regression for the production traceback reported by Vercel.
+        server.usage.clear()
+        with server.app.test_request_context("/api/voice/realtime_session", method="POST"):
+            ok, retry = server.take_quota("realtime", 2, 3600)
+        self.assertTrue(ok)
+        self.assertEqual(retry, 0)
+
+    def test_voice_note_transcribes_using_native_writing_system(self):
+        from io import BytesIO
+        result=SimpleNamespace(text="Բարև, ինչպե՞ս ես")
+        provider=SimpleNamespace(audio=SimpleNamespace(transcriptions=SimpleNamespace(
+            create=MagicMock(return_value=result)
+        )))
+        with patch.object(server,"require_client",return_value=(provider,None)):
+            response=self.browser.post("/api/voice/transcribe",data={
+                "audio": (BytesIO(b"recording-data"), "test.m4a", "audio/mp4")
+            },content_type="multipart/form-data")
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.json["text"],"Բարև, ինչպե՞ս ես")
+        args=provider.audio.transcriptions.create.call_args.kwargs
+        self.assertIn("Do not translate to English",args["prompt"])
 
     def test_realtime_validation_origin_and_missing_access(self):
         before=self.browser.post("/api/voice/realtime_session",json={
