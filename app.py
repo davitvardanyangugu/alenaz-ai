@@ -1,5 +1,6 @@
 import base64
 import binascii
+import hashlib
 import io
 import json
 import os
@@ -9,6 +10,7 @@ import time
 from collections import defaultdict, deque
 from pathlib import Path, PurePath
 from urllib.parse import urlsplit
+from urllib.request import Request as URLRequest, urlopen
 
 from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, render_template, request, session, stream_with_context
@@ -69,6 +71,8 @@ TTS_MODEL = os.getenv("ALENAZ_TTS_MODEL", "gpt-4o-mini-tts")
 STT_MODEL = os.getenv("ALENAZ_STT_MODEL", "gpt-transcribe")
 TTS_HOURLY_LIMIT = int(os.getenv("ALENAZ_TTS_HOURLY_LIMIT", "6"))
 STT_HOURLY_LIMIT = int(os.getenv("ALENAZ_STT_HOURLY_LIMIT", "6"))
+REALTIME_MODEL = os.getenv("ALENAZ_REALTIME_MODEL", "gpt-realtime-2.1-mini")
+REALTIME_HOURLY_LIMIT = min(max(int(os.getenv("ALENAZ_REALTIME_HOURLY_LIMIT", "2")), 1), 4)
 VOICE_OPTIONS = frozenset({"marin", "cedar", "coral", "alloy", "sage", "nova"})
 MAX_AUDIO_UPLOAD_BYTES = 2 * 1024 * 1024
 MAX_SPOKEN_CHARS = 1300
@@ -570,7 +574,7 @@ def extract_citations(response):
 def reject_cross_origin_api_posts():
     if request.method != "POST" or request.path not in {
         "/api/chat_stream", "/api/search", "/api/image", "/api/ui_translations",
-        "/api/voice/speak", "/api/voice/transcribe",
+        "/api/voice/speak", "/api/voice/transcribe", "/api/voice/realtime_session",
         "/api/paypal/public-sandbox-start", "/api/paypal/public-sandbox-verify"
     }:
         return None
@@ -612,7 +616,8 @@ def add_security_headers(response):
             "script-src 'self'; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "font-src 'self' https://fonts.gstatic.com; "
-            "img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self'"
+            "img-src 'self' data: blob: https:; media-src 'self' blob: mediastream:; "
+            "connect-src 'self' https://api.openai.com"
         )
     if request.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
@@ -755,6 +760,7 @@ def health():
         "voice_transcription_model": STT_MODEL,
         "voice_speaks_per_hour": TTS_HOURLY_LIMIT,
         "voice_transcriptions_per_hour": STT_HOURLY_LIMIT,
+        "voice_realtime_sessions_per_hour": REALTIME_HOURLY_LIMIT,
     })
 
 
@@ -890,6 +896,11 @@ def chat_stream():
         payload = parse_json_payload()
         mode = validate_mode(payload)
         language = validate_language(payload)
+        spoken = payload.get("voice_auto_language", False)
+        if not isinstance(spoken, bool):
+            raise ValueError("Invalid voice language option.")
+        if spoken:
+            language = "the language of the user's latest spoken message (automatically detected); change languages with the speaker"
         model_input = build_input(payload)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
@@ -939,6 +950,11 @@ def search():
         payload = parse_json_payload()
         mode = validate_mode(payload)
         language = validate_language(payload)
+        spoken = payload.get("voice_auto_language", False)
+        if not isinstance(spoken, bool):
+            raise ValueError("Invalid voice language option.")
+        if spoken:
+            language = "the language of the user's latest spoken message (automatically detected); change languages with the speaker"
         model_input = build_input(payload)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
@@ -1002,6 +1018,91 @@ def image():
     except Exception as exc:
         app.logger.warning("Image service failed (%s)", type(exc).__name__)
         return jsonify({"error": "Image generation is temporarily unavailable. Please retry."}), 502
+
+# A short-lived scoped browser token, not the server API key. Realtime voice
+# is a limited beta with an explicit user-initiated microphone session.
+@app.post("/api/voice/realtime_session")
+def realtime_session():
+    try:
+        payload = parse_json_payload()
+        if set(payload) != {"mode", "voice"}:
+            raise ValueError("Only voice and tone mode are accepted.")
+        mode = validate_mode(payload)
+        voice = payload.get("voice")
+        if voice not in VOICE_OPTIONS:
+            raise ValueError("Invalid realtime voice selection.")
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    api_key = get_api_key()
+    if not api_key:
+        return jsonify({"error": "AI voice isn't configured for this site."}), 503
+    allowed, retry = take_quota("realtime", REALTIME_HOURLY_LIMIT, 3600)
+    if not allowed:
+        return jsonify({
+            "error": "Hourly live voice session limit reached.",
+            "retry_after": retry,
+        }), 429
+
+    # No chat history or microphone audio passes through this endpoint.
+    # Language is detected per spoken turn, not forced to the text chat locale.
+    instructions = instructions_for(
+        mode, "the speaker's current language (automatically recognize and follow "
+              "language changes between spoken turns)"
+    ) + (
+        "\n\nFor live audio, answer naturally and concisely (usually 1-3 sentences), "
+        "listen closely and let the speaker interrupt. This is a spoken conversation."
+    )
+    configuration = {
+        "expires_after": {"anchor": "created_at", "seconds": 30},
+        "session": {
+            "type": "realtime",
+            "model": REALTIME_MODEL,
+            "instructions": instructions,
+            "output_modalities": ["audio"],
+            "max_output_tokens": 300,
+            "audio": {
+                "input": {
+                    "transcription": {"model": "gpt-4o-mini-transcribe"},
+                    "turn_detection": {
+                        "type": "semantic_vad", "eagerness": "medium",
+                        "create_response": True, "interrupt_response": True,
+                    },
+                },
+                "output": {"voice": voice},
+            },
+        },
+    }
+    # Hash the request IP with an app-scoped salt; never put an IP, conversation,
+    # or long-lived secret into the browser's ephemeral token.
+    salt = os.getenv("ALENAZ_SAFETY_SALT", "") or api_key
+    safety_id = hashlib.sha256((salt + "|" + user_key()).encode()).hexdigest()
+    try:
+        body = json.dumps(configuration).encode("utf-8")
+        req = URLRequest(
+            "https://api.openai.com/v1/realtime/client_secrets",
+            data=body,
+            headers={
+                "Authorization": "Bearer " + api_key,
+                "Content-Type": "application/json",
+                "OpenAI-Safety-Identifier": safety_id,
+            },
+            method="POST",
+        )
+        with urlopen(req, timeout=12) as resp:
+            result = json.loads(resp.read(256000))
+        token = result.get("value")
+        if not isinstance(token, str) or not token.startswith("ek_"):
+            raise ValueError("Provider returned no ephemeral token.")
+        return jsonify({"client_secret": token, "model": REALTIME_MODEL,
+                        "max_seconds": 240})
+    except Exception as exc:
+        app.logger.warning("Realtime voice session failed (%s)", type(exc).__name__)
+        return jsonify({
+            "error": "Live voice isn't available with the current provider setup. "
+                     "You can still send a voice message."
+        }), 502
+
 
 # Beta voice endpoints. These are short recordings, not an unlimited live-call API.
 @app.post("/api/voice/transcribe")
