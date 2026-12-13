@@ -788,7 +788,7 @@ def ui_translations():
         if set(payload) not in ({"language"}, {"language", "section"}):
             raise ValueError("Only language and a public interface section are accepted.")
         section = payload.get("section", "core")
-        if section not in {"core", "prompts", "lab"}:
+        if not isinstance(section, str) or section not in {"core", "prompts", "lab"}:
             raise ValueError("Invalid interface section.")
         code = payload.get("language")
         language = validate_language(payload)
