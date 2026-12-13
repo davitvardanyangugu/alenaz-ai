@@ -530,6 +530,7 @@ async function sendMessage() {
     return;
   }
 
+  const voiceTurn = !!window.AlenazVoice?.consumePendingVoiceTurn?.();
   const conversation = ensureConversation();
   const requestHistory = getHistoryForRequest(conversation);
   const attachmentForRequest = currentAttachment;
@@ -566,6 +567,7 @@ async function sendMessage() {
     history: requestHistory,
     mode: $("modeSelect").value,
     language: settings.language || "en",
+    voice_auto_language: voiceTurn,
     attachment: attachmentForRequest
   };
   // Optional browser-local demo preferences. No plan or payment claims are sent.
@@ -661,7 +663,11 @@ async function sendStream(conversation, payload) {
   conversation.updated = Date.now();
   saveConversations();
   showReplyIfActive(conversation, assistantMessage, live);
-  if (currentId === conversation.id) speakIfEnabled(assistantMessage.text);
+  if (currentId === conversation.id) {
+    if (payload.voice_auto_language && !assistantMessage.text.startsWith("[Alenaz error")) {
+      window.dispatchEvent(new CustomEvent("alenaz:voice-reply", {detail:{text:assistantMessage.text}}));
+    } else if (!payload.voice_auto_language) speakIfEnabled(assistantMessage.text);
+  }
 }
 
 async function sendSearch(conversation, payload) {
@@ -699,7 +705,11 @@ async function sendSearch(conversation, payload) {
   saveConversations();
 
   showReplyIfActive(conversation, assistantMessage);
-  if (currentId === conversation.id) speakIfEnabled(assistantMessage.text);
+  if (currentId === conversation.id) {
+    if (payload.voice_auto_language && !assistantMessage.text.startsWith("[Alenaz error")) {
+      window.dispatchEvent(new CustomEvent("alenaz:voice-reply", {detail:{text:assistantMessage.text}}));
+    } else if (!payload.voice_auto_language) speakIfEnabled(assistantMessage.text);
+  }
 }
 
 async function sendImage(conversation, prompt) {
