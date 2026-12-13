@@ -1169,6 +1169,12 @@ def realtime_session():
 # Beta voice endpoints. These are short recordings, not an unlimited live-call API.
 @app.post("/api/voice/transcribe")
 def voice_transcribe():
+    try:
+        variant = voice_armenian_variant({"armenian_variant": request.form.get("armenian_variant", "auto")})
+        if set(request.form) - {"armenian_variant"}:
+            raise ValueError("Unsupported voice transcription option.")
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
     audio = request.files.get("audio")
     if audio is None:
         return jsonify({"error": "Record a short voice message first."}), 400
@@ -1202,7 +1208,12 @@ def voice_transcribe():
                 "native alphabet. Do not translate to English. Use Armenian letters "
                 "for Armenian, Cyrillic for Russian, Arabic script for Arabic, "
                 "and the original writing system for other languages. "
-                "Retain language switching, names, and punctuation."
+                "Retain language switching, names, and punctuation. "
+                + ("For Armenian speech, favor Eastern Armenian wording and standard "
+                   "Eastern orthography when faithful to the audio." if variant == "eastern" else
+                   "For Armenian speech, favor Western Armenian wording and traditional "
+                   "orthography when faithful to the audio." if variant == "western" else
+                   "Recognize Eastern and Western Armenian as spoken; preserve the speaker's wording.")
             ),
         )
         transcript = (getattr(result, "text", "") or "").strip()
