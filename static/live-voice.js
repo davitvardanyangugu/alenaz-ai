@@ -96,7 +96,7 @@ function handleEvent(raw){
       status("liveThinking");break;
     case "conversation.item.input_audio_transcription.completed":
       // Avoid browser translation of captions; show the provider's original script.
-      display("You",event.transcript);break;
+      display("guiYou",event.transcript);break;
     case "response.created":
       assistantText="";status("liveAnswering");break;
     case "response.output_audio_transcript.delta":
