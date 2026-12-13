@@ -31,7 +31,7 @@
   const messageText = n => n+" "+t(n===1?"libMessageOne":"libMessageMany",n===1?"message":"messages");
   const newId = () => (typeof uid === "function" ? uid() : Date.now().toString(36) + Math.random().toString(36).slice(2));
   const byId = id => conversations.find(c => c.id === id);
-  const folderName = id => folders.find(f => f.id === id)?.name || t("libUnfiled",t("libUnfiled","Unfiled"));
+  const folderName = id => folders.find(f => f.id === id)?.name || t("libUnfiled","Unfiled");
   const sorted = list => list.slice().sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned) || (b.updated || 0)-(a.updated || 0));
   const formatDate = timestamp => {
     const date = new Date(timestamp || Date.now());
