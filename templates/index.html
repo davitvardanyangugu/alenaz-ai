@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='subscriptions.css') }}?v=subscriptions-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='premium-lab.css') }}?v=beta-1">
   <link rel="stylesheet" href="{{ url_for('static', filename='voice-ai.css') }}?v=ai-voice-v1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='live-voice.css') }}?v=live-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='features.css') }}?v=features-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='languages.css') }}?v=languages-v3">
 </head>
@@ -215,13 +216,29 @@
               <input type="file" id="fileInput" hidden accept="image/*,.pdf,.txt,.md,.csv,.json,.doc,.docx,.ppt,.pptx">
               <select id="modeSelect" aria-label="AI mode"><option value="auto">✳ Auto mode</option><option value="study">◎ Study mode</option><option value="creative">✿ Creative mode</option><option value="code">⌘ Code mode</option><option value="swear">⚡ Strong swearing mode</option></select>
             </div>
-            <div class="composer-actions"><span class="composer-hint">ENTER ↵</span><button class="composer-icon" id="voiceButton" type="button" title="Record a short AI-transcribed voice message" aria-label="Record voice message" aria-pressed="false">◉</button><button class="send-button" id="sendButton" type="button" aria-label="Send message">↑</button></div>
+            <div class="composer-actions"><span class="composer-hint">ENTER ↵</span><button class="composer-icon" id="voiceButton" type="button" title="Record a short AI-transcribed voice message and send it" aria-label="Record voice message" aria-pressed="false">◉</button><button class="composer-icon live-voice-launch" id="liveVoiceButton" type="button" title="Start a live voice conversation" aria-label="Start live voice conversation" aria-pressed="false">☎</button><button class="send-button" id="sendButton" type="button" aria-label="Send message">↑</button></div>
           </div>
         </div>
         <p class="alenaz-voice-status" id="voiceStatus" role="status" aria-live="polite"></p>
         <p class="disclaimer" id="alDisclaimer">Alenaz can make mistakes. Verify information that matters.</p>
       </div>
     </main>
+  </div>
+
+  <div class="live-voice-overlay hidden" id="liveVoiceDialog" role="dialog" aria-modal="true" aria-labelledby="liveVoiceTitle" tabindex="-1">
+    <div class="live-voice-panel">
+      <p class="live-voice-kicker">ALENAZ VOICE</p>
+      <h2 id="liveVoiceTitle">Talk live with Alenaz</h2>
+      <div class="live-voice-orb" aria-hidden="true"><span>✦</span></div>
+      <p id="liveVoiceState" role="status" aria-live="polite">Connecting…</p>
+      <p id="liveVoiceCaption" class="live-voice-caption">Talk naturally in your language. Alenaz will answer aloud.</p>
+      <audio id="liveVoiceAudio" autoplay playsinline controls aria-label="Alenaz AI live audio"></audio>
+      <div class="live-voice-controls">
+        <button type="button" id="muteLiveVoice" class="live-voice-mute" aria-pressed="false">Mute mic</button>
+        <button type="button" id="endLiveVoice" class="live-voice-end">End call</button>
+      </div>
+      <p class="live-voice-note">AI-generated voice. Your microphone audio is processed by the AI provider during the call; it is not saved as a chat recording. Live calls are limited to four minutes and subject to hourly limits. Language and accent recognition vary.</p>
+    </div>
   </div>
 
   <div class="modal-backdrop hidden" id="settingsModal">
@@ -412,8 +429,9 @@
     </section>
   </div>
 
-  <script src="{{ url_for('static', filename='app.js') }}?v=ai-voice-v1"></script>
-  <script src="{{ url_for('static', filename='voice-ai.js') }}?v=voice-replay-v2" defer></script>
+  <script src="{{ url_for('static', filename='app.js') }}?v=multilingual-voice-v2"></script>
+  <script src="{{ url_for('static', filename='voice-ai.js') }}?v=voice-autosend-v3" defer></script>
+  <script src="{{ url_for('static', filename='live-voice.js') }}?v=live-v1" defer></script>
   <script src="{{ url_for('static', filename='languages.js') }}?v=languages-v4"></script>
   <script src="{{ url_for('static', filename='studio.js') }}?v=studio-v4" defer></script>
   <script src="{{ url_for('static', filename='library.js') }}?v=library-v1" defer></script>
