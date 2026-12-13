@@ -219,7 +219,7 @@
   "planKicker": "ALENAZ · SUBSCRIPTION STUDIO",
   "planTitle": "Find your superpower.",
   "planSubtitle": "Explore Free, Plus and Premium. Payments are not enabled.",
-  "planWarning": "Payments aren't live. Plans are previews and nobody will be charged.",
+  "planWarning": "Payments are not live—no charges. Plans and checkout information are previews. Purchases require verified adult-owned merchant setup and payment testing. Server usage limits stay the same for everyone.",
   "planPreviewFree": "Preview Free",
   "planPlusCheckout": "View Plus checkout",
   "planPremiumCheckout": "View Premium checkout",
@@ -363,5 +363,12 @@
   "labDisclosure": "This is a demo, not a paid subscription. Chat, search and images retain their existing server limits. No checkout, cloud sync or premium AI capacity is enabled.",
   "labPlusPreview": "Plus & Premium preview",
   "labPremiumPreview": "Premium preview",
-  "labPlanned": "Premium · Planned"
+  "labPlanned": "Premium · Planned",
+  "planUnavailable": "Plus and Premium subscriptions are not live yet; no payments are being collected.",
+  "planPreviewingFree": "Previewing Free ✓",
+  "planFeedbackFree": "Preview changed to Free. No payment was made and server limits did not change.",
+  "planSaveError": "Could not save locally. Check browser storage settings.",
+  "planReportEmpty": "Open a conversation with messages before exporting a report.",
+  "planPopupBlocked": "Allow popups for Alenaz to open the printable report.",
+  "planReportOpened": "Report opened. Choose Print / Save as PDF in the new tab."
 }
