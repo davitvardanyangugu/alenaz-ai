@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+const appText = (key,fallback) => window.AlenazLanguages?.translate?.(key) || fallback;
 
 const STORAGE_KEY = "alenaz_conversations_v1";
 const SETTINGS_KEY = "alenaz_settings_v1";
@@ -276,8 +277,9 @@ function addListenControl(body, message) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "ai-listen-button";
-  button.textContent = "▶ Listen";
-  button.title = "Listen to this answer with an AI-generated voice";
+  button.textContent = "▶ " + appText("guiListen","Listen");
+  button.title = appText("guiListen","Listen");
+  button.dataset.voiceListen = "1";
   button.setAttribute("aria-pressed", "false");
   button.addEventListener("click", function () {
     if (!window.AlenazVoice?.play) {
@@ -781,10 +783,11 @@ function setSending(value) {
   sending = value;
   const button = $("sendButton");
   button.disabled = false;
-  button.textContent = value ? "■" : "↑";
   button.classList.toggle("stop-button", value);
-  button.title = value ? "Stop generating" : "Send message";
-  button.setAttribute("aria-label", value ? "Stop generating" : "Send message");
+  // Keep the original SVG icon intact: the custom UI renders stop state in CSS.
+  const label=appText(value?"guiStopGenerating":"guiSend",value?"Stop generating":"Send message");
+  button.title=label;
+  button.setAttribute("aria-label",label);
   $("voiceButton").disabled = value;
   $("promptInput").setAttribute("aria-busy", value ? "true" : "false");
 }
@@ -906,7 +909,7 @@ function startVoice() {
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
 
-  $("voiceButton").textContent = "●";
+  $("voiceButton").classList?.toggle?.("is-recording",true);
   recognition.start();
 
   recognition.onresult = function (event) {
@@ -921,7 +924,7 @@ function startVoice() {
   };
 
   recognition.onend = function () {
-    $("voiceButton").textContent = "◉";
+    $("voiceButton").classList?.toggle?.("is-recording",false);
   };
 }
 
@@ -1053,6 +1056,21 @@ $("promptInput").addEventListener("keydown", function (event) {
     if (!sending) sendMessage();
   }
 });
+
+// Dynamic chat buttons update without re-rendering messages or translating user content.
+function refreshChatControlLabels(){
+  const busy=$("sendButton")?.classList.contains("stop-button");
+  const label=appText(busy?"guiStopGenerating":"guiSend",busy?"Stop generating":"Send message");
+  if($("sendButton")){$("sendButton").title=label;$("sendButton").setAttribute("aria-label",label);}
+  document.querySelectorAll?.("[data-voice-listen='1']").forEach(button=>{
+    if(button.getAttribute("aria-pressed")!=="true"){
+      button.textContent="▶ "+appText("guiListen","Listen");
+      button.title=appText("guiListen","Listen");
+    }
+  });
+}
+window.addEventListener("alenaz:language-changed",refreshChatControlLabels);
+window.addEventListener("alenaz:ui-translated",refreshChatControlLabels);
 
 document.querySelectorAll(".starter-card").forEach(function (card) {
   card.addEventListener("click", function () {
