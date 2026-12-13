@@ -246,14 +246,41 @@ class AlenazAPITests(unittest.TestCase):
         fake.responses.create.assert_called_once()
         options = fake.responses.create.call_args.kwargs
         self.assertIn("French", options["instructions"])
-        self.assertEqual(json.loads(options["input"]), server.UI_TRANSLATION_SOURCE)
+        self.assertEqual(json.loads(options["input"]), server.ui_translation_source_for("core"))
         self.assertEqual(len(server.usage), 1)
+
+    def test_ui_translation_sections_include_only_public_expected_labels(self):
+        core = server.ui_translation_source_for("core")
+        prompts = server.ui_translation_source_for("prompts")
+        lab = server.ui_translation_source_for("lab")
+        self.assertIn("voiceTitle", core)
+        self.assertIn("template_explain_prompt", prompts)
+        self.assertIn("labVoiceTitle", lab)
+        self.assertFalse(set(core) & set(prompts))
+        self.assertFalse(set(core) & set(lab))
+        self.assertFalse(set(prompts) & set(lab))
+        self.assertEqual(len(core)+len(prompts)+len(lab),len(server.UI_TRANSLATION_SOURCE))
+        self.assertTrue(len(core) < len(server.UI_TRANSLATION_SOURCE))
+
+    def test_prompt_library_translation_only_sends_public_prompt_labels(self):
+        content=server.ui_translation_source_for("prompts")
+        translated={key: "Tr: "+value for key,value in content.items()}
+        fake=self.fake_client(response=SimpleNamespace(
+            output_text=json.dumps(translated,ensure_ascii=False)
+        ))
+        with patch.object(server,"require_client",return_value=(fake,None)):
+            result=self.client.post("/api/ui_translations",
+                                    json={"language":"hy","section":"prompts"})
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(result.json["section"],"prompts")
+        self.assertEqual(json.loads(fake.responses.create.call_args.kwargs["input"]),content)
 
     def test_ui_translation_rejects_invalid_and_extra_payloads(self):
         for payload in [
             {"language": "invalid!!"},
             {"language": ["fr"]},
             {"language": "fr", "chat_history": "do not upload"},
+            {"language": "fr", "section": "private_chat"},
             {"language": "custom:hello;evil"},
         ]:
             with self.subTest(payload=payload):
@@ -333,7 +360,7 @@ class AlenazAPITests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         args = fake.responses.create.call_args.kwargs
         self.assertEqual(args["model"], server.TRANSLATION_MODEL)
-        self.assertEqual(json.loads(args["input"]), server.UI_TRANSLATION_SOURCE)
+        self.assertEqual(json.loads(args["input"]), server.ui_translation_source_for("core"))
 
     def test_fast_translation_model_has_safe_fallback(self):
         translated = {
