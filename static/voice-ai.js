@@ -11,9 +11,21 @@ choice?.addEventListener("change",()=>{
   if(!VOICES.includes(choice.value))return;
   voice=choice.value;
   try{localStorage.setItem("alenaz_ai_voice_v1",voice);}catch(_){}
-  status("Next voice playback will use "+voice+".");
+  status("noteVoiceSelected");
 });
-function status(msg){if($("voiceStatus"))$("voiceStatus").textContent=msg||"";}
+const t=key=>window.AlenazLanguages?.translate?.(key)||key;
+let lastStatusKey="";
+function status(key){
+  lastStatusKey=key||"";
+  if($("voiceStatus"))$("voiceStatus").textContent=key?t(key):"";
+}
+function updateVoiceButton(){
+  const btn=$("voiceButton");if(!btn)return;
+  const key=recording?"guiStopRecording":"guiRecord";
+  btn.title=t(key);btn.setAttribute("aria-label",t(key));
+}
+window.addEventListener("alenaz:language-changed",()=>{status(lastStatusKey);updateVoiceButton();});
+window.addEventListener("alenaz:ui-translated",()=>{status(lastStatusKey);updateVoiceButton();});
 function readable(input){
   return String(input||"")
     .replace(/!\[[^\]]*\]\([^)]*\)/g,"")
@@ -59,19 +71,19 @@ function stopSpeech(){
   if(abort){abort.abort();abort=null;}
   if(player){player.pause();player.src="";player=null;}
   if(url){URL.revokeObjectURL(url);url=null;}
-  if(activeButton){activeButton.textContent="▶ Listen";activeButton.disabled=false;activeButton.setAttribute("aria-pressed","false");activeButton=null;}
+  if(activeButton){activeButton.textContent=t("guiListen");activeButton.disabled=false;activeButton.setAttribute("aria-pressed","false");activeButton=null;}
 }
 async function play(input,button){
-  if(button&&button===activeButton){stopSpeech();status("Playback stopped.");return;}
+  if(button&&button===activeButton){stopSpeech();status("notePlaybackStopped");return;}
   stopSpeech();
   const text=readable(input);
-  if(!text){status("This message has no text to read.");return;}
+  if(!text){status("noteNoText");return;}
   activeButton=button||null;
-  if(button){button.textContent="■ Stop";button.setAttribute("aria-pressed","true");}
+  if(button){button.textContent=t("guiStopListen");button.setAttribute("aria-pressed","true");}
   const rate=window.AlenazPremiumLab?.voiceRate?.()||1;
   const cacheKey=JSON.stringify([voice,rate,text]);
   const fromCache=cachedClip(cacheKey);
-  status(fromCache?"Replaying an AI voice clip (no additional API use)…":"Generating a natural AI voice…");
+  status(fromCache?"noteReplaying":"noteGenerating");
   abort=new AbortController();
   const signal=abort.signal;
   try{
@@ -81,7 +93,7 @@ async function play(input,button){
         method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({text,voice,speed:rate}),signal
       });
-      if(!resp.ok){const info=await resp.json().catch(()=>({}));throw new Error(info.error||"AI voice unavailable.");}
+      if(!resp.ok)throw new Error("noteVoiceUnavailable");
       blob=await resp.blob();
       if(signal.aborted)return;
       rememberClip(cacheKey,blob);
@@ -90,13 +102,13 @@ async function play(input,button){
     url=URL.createObjectURL(blob);
     player=new Audio(url);
     player.onended=()=>{stopSpeech();status("");};
-    player.onerror=()=>{stopSpeech();status("Could not play AI audio.");};
+    player.onerror=()=>{stopSpeech();status("noteAudioError");};
     await player.play();
-    status(fromCache?"Playing cached AI voice — no new API request.":"Playing newly generated AI voice.");
+    status(fromCache?"notePlayingCache":"notePlayingNew");
   }catch(err){
     if(!signal.aborted){
       stopSpeech();
-      status(err.name==="NotAllowedError"?"Browser blocked playback. Tap Listen again.":err.message||"Voice unavailable.");
+      status(err.name==="NotAllowedError"?"notePlaybackBlocked":"noteVoiceUnavailable");
     }
   }finally{if(abort?.signal===signal)abort=null;}
 }
@@ -106,7 +118,7 @@ function resetMic(){
   if(timer){clearTimeout(timer);timer=null;}
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
   const b=$("voiceButton");
-  if(b){b.textContent="◉";b.title="Record a voice message";b.setAttribute("aria-label","Record a voice message");b.setAttribute("aria-pressed","false");}
+  if(b){b.classList?.toggle?.("is-recording",false);b.setAttribute("aria-pressed","false");updateVoiceButton();}
 }
 function mimeForRecorder(){
   const types=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus","audio/ogg"];
@@ -114,18 +126,18 @@ function mimeForRecorder(){
 }
 async function transcribe(blob,mime){
   const button=$("voiceButton");busy=true;if(button)button.disabled=true;
-  status("Transcribing speech…");
+  status("noteTranscribing");
   try{
-    if(!blob.size)throw Error("No voice was recorded.");
-    if(blob.size>2*1024*1024)throw Error("Recording too large. Keep it under 20 seconds.");
+    if(!blob.size)throw Error("noteEmpty");
+    if(blob.size>2*1024*1024)throw Error("noteTooLarge");
     const ext=mime.includes("mp4")?"m4a":mime.includes("ogg")?"ogg":"webm";
     const data=new FormData();
     data.append("audio",blob,"recording."+ext);
     const resp=await fetch("/api/voice/transcribe",{method:"POST",body:data});
     const answer=await resp.json().catch(()=>({}));
-    if(!resp.ok)throw Error(answer.error||"Could not transcribe the audio.");
+    if(!resp.ok)throw Error(answer.error||"noteTranscriptionUnavailable");
     const transcript=String(answer.text||"").trim();
-    if(!transcript)throw Error("No clear speech was detected.");
+    if(!transcript)throw Error("noteNoClearSpeech");
     const input=$("promptInput");
     const canAutoSend = !!input && !input.value.trim() && !$("sendButton")?.classList.contains("stop-button");
     if(input){
@@ -134,13 +146,13 @@ async function transcribe(blob,mime){
     }
     if(canAutoSend){
       pendingVoiceTurn=true;
-      status("Voice message sent — Alenaz is replying in the language you spoke…");
+      status("noteSent");
       $("sendButton")?.click();
     } else {
-      status("Speech added to your draft. Review it and press Send.");
+      status("noteDraft");
       input?.focus();
     }
-  }catch(err){status(err.message||"Voice transcription failed.");}
+  }catch(err){const known=new Set(["noteEmpty","noteTooLarge","noteTranscriptionUnavailable","noteNoClearSpeech"]);status(known.has(err?.message)?err.message:"noteVoiceError");}
   finally{
     busy=false;
     if(button)button.disabled=!!$("sendButton")?.classList.contains("stop-button");
@@ -149,16 +161,16 @@ async function transcribe(blob,mime){
 }
 function stopRecording(){
   if(recorder?.state!=="recording")return;
-  recorder.stop();status("Processing your voice…");
+  recorder.stop();status("noteProcessing");
 }
 async function toggleRecording(){
   if(busy)return;
   if(window.AlenazLiveVoice?.isActive?.()){
-    status("End your live voice call before recording a voice message.");return;
+    status("noteEndLiveFirst");return;
   }
   if(recording){stopRecording();return;}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
-    status("Microphone recording is unavailable. Try an up-to-date Safari or Chrome browser.");
+    status("noteMicUnsupported");
     return;
   }
   try{
@@ -168,22 +180,23 @@ async function toggleRecording(){
     const mime=(recorder.mimeType||preferred||"audio/webm").split(";")[0];
     chunks=[];
     recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};
-    recorder.onerror=()=>{resetMic();status("Microphone recording failed.");};
+    recorder.onerror=()=>{resetMic();status("noteMicFailed");};
     recorder.onstop=()=>{
       const blob=new Blob(chunks,{type:mime});
       chunks=[];recorder=null;resetMic();void transcribe(blob,mime);
     };
     recorder.start();recording=true;
     const button=$("voiceButton");
-    if(button){button.textContent="■";button.title="Stop recording";button.setAttribute("aria-label","Stop recording");button.setAttribute("aria-pressed","true");}
-    status("Recording… Tap ■ to stop. Max 20 seconds.");
+    if(button){button.classList?.toggle?.("is-recording",true);button.setAttribute("aria-pressed","true");updateVoiceButton();}
+    status("noteRecording");
     timer=setTimeout(stopRecording,20000);
-  }catch(_){resetMic();status("Microphone permission unavailable. Check your browser settings.");}
+  }catch(_){resetMic();status("noteMicDenied");}
 }
 window.addEventListener("alenaz:voice-reply", event=>{
   const response = event?.detail?.text;
   if(response)void play(response);
 });
+updateVoiceButton();
 window.AlenazVoice={play,stopSpeech,toggleRecording,selected:()=>voice,
   consumePendingVoiceTurn:()=>{const active=pendingVoiceTurn;pendingVoiceTurn=false;return active;},
   isRecording:()=>recording||busy};
