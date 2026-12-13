@@ -75,6 +75,8 @@ REALTIME_MODEL = os.getenv("ALENAZ_REALTIME_MODEL", "gpt-realtime-2.1-mini")
 REALTIME_HOURLY_LIMIT = min(max(int(os.getenv("ALENAZ_REALTIME_HOURLY_LIMIT", "2")), 1), 4)
 VOICE_OPTIONS = frozenset({"marin", "cedar", "coral", "alloy", "sage", "nova"})
 MAX_AUDIO_UPLOAD_BYTES = 2 * 1024 * 1024
+# The browser ends live calls after ten minutes. This is not a provider-side billing cap.
+REALTIME_CLIENT_MAX_SECONDS = 600
 MAX_SPOKEN_CHARS = 1300
 
 
@@ -211,7 +213,7 @@ MODE_PROMPTS = {
     ),
 }
 
-usage = defaultdict(lambda: {"imastun": deque(), "chat": deque(), "image": deque(), "translation": deque(), "tts": deque(), "stt": deque(), "paypal_config": deque(), "paypal_start": deque(), "paypal_verify": deque()})
+usage = defaultdict(lambda: {"imastun": deque(), "chat": deque(), "image": deque(), "translation": deque(), "tts": deque(), "stt": deque(), "realtime": deque(), "paypal_config": deque(), "paypal_start": deque(), "paypal_verify": deque()})
 UI_TRANSLATION_SOURCE = json.loads((Path(__file__).resolve().parent / "ui_translation_source.json").read_text(encoding="utf-8"))
 ALL_LANGUAGE_NAMES = json.loads((Path(__file__).resolve().parent / "language_names.json").read_text(encoding="utf-8"))
 UI_TRANSLATION_CACHE = {}
@@ -227,7 +229,7 @@ def user_key():
 
 def take_quota(kind, limit, window_seconds):
     now = time.time()
-    bucket = usage[user_key()][kind]
+    bucket = usage[user_key()].setdefault(kind, deque())
     cutoff = now - window_seconds
     while bucket and bucket[0] < cutoff:
         bucket.popleft()
@@ -1051,7 +1053,11 @@ def realtime_session():
               "language changes between spoken turns)"
     ) + (
         "\n\nFor live audio, answer naturally and concisely (usually 1-3 sentences), "
-        "listen closely and let the speaker interrupt. This is a spoken conversation."
+        "listen closely and let the speaker interrupt. This is a spoken conversation. "
+        "Always respond in the latest spoken language. When producing an audio transcript, "
+        "use that language's own writing system (Armenian letters for Armenian, Cyrillic "
+        "for Russian, Arabic script for Arabic, etc). NEVER translate or romanize a "
+        "speaker's words into English unless they explicitly request translation."
     )
     configuration = {
         "expires_after": {"anchor": "created_at", "seconds": 30},
@@ -1063,7 +1069,16 @@ def realtime_session():
             "max_output_tokens": 300,
             "audio": {
                 "input": {
-                    "transcription": {"model": "gpt-4o-mini-transcribe"},
+                    "transcription": {
+                        "model": "gpt-transcribe",
+                        "prompt": (
+                            "Transcribe the actual spoken words in their ORIGINAL language "
+                            "and native writing script. Do not translate into English or "
+                            "romanize non-Latin scripts. Armenian speech uses Armenian letters; "
+                            "Russian uses Cyrillic; Arabic uses Arabic script. Preserve "
+                            "switches between languages and scripts."
+                        ),
+                    },
                     "turn_detection": {
                         "type": "semantic_vad", "eagerness": "medium",
                         "create_response": True, "interrupt_response": True,
@@ -1089,13 +1104,13 @@ def realtime_session():
             },
             method="POST",
         )
-        with urlopen(req, timeout=12) as resp:
+        with urlopen(req, timeout=9) as resp:
             result = json.loads(resp.read(256000))
         token = result.get("value")
         if not isinstance(token, str) or not token.startswith("ek_"):
             raise ValueError("Provider returned no ephemeral token.")
         return jsonify({"client_secret": token, "model": REALTIME_MODEL,
-                        "max_seconds": 240})
+                        "max_seconds": REALTIME_CLIENT_MAX_SECONDS})
     except Exception as exc:
         app.logger.warning("Realtime voice session failed (%s)", type(exc).__name__)
         return jsonify({
@@ -1133,7 +1148,16 @@ def voice_transcribe():
         return jsonify({"error": "Hourly voice transcription limit reached.", "retry_after": retry}), 429
     try:
         file = (f"alenaz-recording.{suffixes[mime]}", io.BytesIO(data), mime)
-        result = client.audio.transcriptions.create(model=STT_MODEL, file=file)
+        result = client.audio.transcriptions.create(
+            model=STT_MODEL, file=file,
+            prompt=(
+                "Transcribe the actual speech verbatim in its ORIGINAL language and "
+                "native alphabet. Do not translate to English. Use Armenian letters "
+                "for Armenian, Cyrillic for Russian, Arabic script for Arabic, "
+                "and the original writing system for other languages. "
+                "Retain language switching, names, and punctuation."
+            ),
+        )
         transcript = (getattr(result, "text", "") or "").strip()
         if not transcript:
             return jsonify({"error": "I couldn't hear clear speech. Try again."}), 422
