@@ -61,7 +61,11 @@ function clean(){
   if(channel){try{channel.close();}catch(_){}channel=null;}
   if(peer){try{peer.close();}catch(_){}peer=null;}
   if(media){media.getTracks().forEach(track=>track.stop());media=null;}
-  if(player){try{player.pause();}catch(_){}player.srcObject=null;}
+  if(player){
+    player.onwaiting=null;player.onstalled=null;player.onplaying=null;
+    try{player.pause();}catch(_){}
+    player.srcObject=null;
+  }
   connecting=false;active=false;started=0;
 }
 function end(reason){
@@ -172,7 +176,8 @@ async function start(){
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
         mode:$("modeSelect")?.value||"auto",
-        voice:window.AlenazVoice?.selected?.()||"marin"
+        voice:window.AlenazVoice?.selected?.()||"marin",
+        armenian_variant:window.AlenazVoice?.armenianVariant?.()||"auto"
       })
     },15000);
     const response=await session.json().catch(()=>({}));
@@ -192,20 +197,33 @@ async function start(){
         connectionTimer=setTimeout(()=>{
           if(id===generation&&connection.connectionState==="disconnected")
             fail("liveConnectionLost");
-        },6000);
+        },10000);
       }else if(connectionTimer){clearTimeout(connectionTimer);connectionTimer=null;}
     };
     connection.ontrack=event=>{
       if(id!==generation||!player)return;
       player.srcObject=event.streams?.[0]||new MediaStream([event.track]);
       player.autoplay=true;player.playsInline=true;player.muted=false;
+      // Safari may suspend audio on an output route or visibility change.
+      const audioInterrupted=()=>{
+        if(id!==generation || !(active||connecting))return;
+        visible(speakerButton,true);
+        status("liveAudioInterrupted");
+      };
+      player.onwaiting=audioInterrupted;
+      player.onstalled=audioInterrupted;
+      player.onplaying=()=>{if(id===generation){visible(speakerButton,false);status("liveConnected");}};
+      event.track?.addEventListener?.("mute",audioInterrupted);
+      event.track?.addEventListener?.("unmute",()=>{
+        if(id===generation && (active||connecting))status("liveConnected");
+      });
       void player.play().then(()=>visible(speakerButton,false))
-        .catch(()=>{visible(speakerButton,true);status("liveSpeakerNeeded");});
+        .catch(()=>{if(id===generation){visible(speakerButton,true);status("liveSpeakerNeeded");}});
     };
     localStream.getTracks().forEach(track=>connection.addTrack(track,localStream));
     channel=connection.createDataChannel("oai-events");
     channel.addEventListener("message",ev=>handleEvent(ev.data));
-    channel.addEventListener("open",()=>{if(id===generation)status("Connected. Talk naturally in your language.");});
+    channel.addEventListener("open",()=>{if(id===generation)status("liveConnected");});
     channel.addEventListener("close",()=>{if(id===generation&&active)fail("liveChannelClosed");});
 
     const offer=await connection.createOffer();
@@ -226,7 +244,7 @@ async function start(){
 
     connecting=false;active=true;started=Date.now();
     setUi(true);
-    status("Connected. Talk naturally in your language.");
+    status("liveConnected");
     // Client-side duration limit, not a provider-level spending or session cap.
     const maxSeconds=Math.min(600,Math.max(60,Number(response.max_seconds)||DEFAULT_SECONDS));
     const until=Date.now()+maxSeconds*1000;
@@ -261,6 +279,10 @@ muteButton?.addEventListener("click",()=>{
 dialog?.addEventListener("keydown",event=>{if(event.key==="Escape")end("liveEnded");});
 window.addEventListener("alenaz:before-chat-switch",()=>{if(active||connecting)end();});
 window.addEventListener("pagehide",()=>{if(active||connecting)end();});
+document.addEventListener?.("visibilitychange",()=>{
+  if(document.visibilityState!=="visible" || !active || !player?.srcObject)return;
+  if(player.paused){visible(speakerButton,true);status("liveAudioInterrupted");}
+});
 refreshLanguage();
 window.AlenazLiveVoice={isActive:()=>connecting||active,end};
 })();
