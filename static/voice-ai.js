@@ -3,6 +3,21 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const VOICES=["marin","cedar","coral","alloy","sage","nova"];
+const ARMENIAN_VARIANTS=["auto","eastern","western"];
+const ARMENIAN_VARIANT_KEY="alenaz_armenian_voice_variant_v1";
+let armenianVariant="auto";
+try{
+  const saved=localStorage.getItem(ARMENIAN_VARIANT_KEY);
+  if(ARMENIAN_VARIANTS.includes(saved))armenianVariant=saved;
+}catch(_){}
+const variantChoice=$("armenianVoiceVariant");
+if(variantChoice)variantChoice.value=armenianVariant;
+variantChoice?.addEventListener("change",()=>{
+  if(!ARMENIAN_VARIANTS.includes(variantChoice.value))return;
+  armenianVariant=variantChoice.value;
+  try{localStorage.setItem(ARMENIAN_VARIANT_KEY,armenianVariant);}catch(_){}
+  stopSpeech();
+});
 let voice="marin";
 try {const stored=localStorage.getItem("alenaz_ai_voice_v1");if(VOICES.includes(stored))voice=stored;}catch(_){}
 const choice=$("aiVoiceChoice");
@@ -67,21 +82,28 @@ function rememberClip(key, clip) {
   voiceCacheBytes += clip.size;
 }
 let player=null,url=null,abort=null,activeButton=null;
+let playbackGeneration=0;
 function stopSpeech(){
+  playbackGeneration++;
   if(abort){abort.abort();abort=null;}
-  if(player){player.pause();player.src="";player=null;}
-  if(url){URL.revokeObjectURL(url);url=null;}
+  if(player){
+    const previous=player;player=null;
+    previous.onended=null;previous.onerror=null;previous.onstalled=null;previous.onwaiting=null;previous.onplaying=null;
+    try{previous.pause();previous.removeAttribute?.("src");previous.load?.();}catch(_){}
+  }
+  if(url){try{URL.revokeObjectURL(url);}catch(_){}url=null;}
   if(activeButton){activeButton.textContent=t("guiListen");activeButton.disabled=false;activeButton.setAttribute("aria-pressed","false");activeButton=null;}
 }
 async function play(input,button){
   if(button&&button===activeButton){stopSpeech();status("notePlaybackStopped");return;}
   stopSpeech();
+  const generation=playbackGeneration;
   const text=readable(input);
   if(!text){status("noteNoText");return;}
   activeButton=button||null;
   if(button){button.textContent=t("guiStopListen");button.setAttribute("aria-pressed","true");}
   const rate=window.AlenazPremiumLab?.voiceRate?.()||1;
-  const cacheKey=JSON.stringify([voice,rate,text]);
+  const cacheKey=JSON.stringify([voice,armenianVariant,rate,text]);
   const fromCache=cachedClip(cacheKey);
   status(fromCache?"noteReplaying":"noteGenerating");
   abort=new AbortController();
@@ -91,24 +113,32 @@ async function play(input,button){
     if(!blob){
       const resp=await fetch("/api/voice/speak",{
         method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({text,voice,speed:rate}),signal
+        body:JSON.stringify({text,voice,speed:rate,armenian_variant:armenianVariant}),signal
       });
       if(!resp.ok)throw new Error("noteVoiceUnavailable");
       blob=await resp.blob();
       if(signal.aborted)return;
       rememberClip(cacheKey,blob);
     }
-    if(signal.aborted)return;
+    if(signal.aborted||generation!==playbackGeneration)return;
+    if(!blob?.size){status("noteAudioError");stopSpeech();return;}
     url=URL.createObjectURL(blob);
-    player=new Audio(url);
-    player.onended=()=>{stopSpeech();status("");};
-    player.onerror=()=>{stopSpeech();status("noteAudioError");};
-    await player.play();
+    const audio=new Audio();
+    player=audio;
+    audio.preload="auto";
+    audio.src=url;
+    audio.onended=()=>{if(generation===playbackGeneration){stopSpeech();status("");}};
+    audio.onerror=()=>{if(generation===playbackGeneration){stopSpeech();status("noteAudioError");}};
+    audio.onstalled=()=>{if(generation===playbackGeneration)status("noteAudioInterrupted");};
+    audio.onwaiting=()=>{if(generation===playbackGeneration)status("noteAudioInterrupted");};
+    audio.onplaying=()=>{if(generation===playbackGeneration)status(fromCache?"notePlayingCache":"notePlayingNew");};
+    await audio.play();
+    if(signal.aborted||generation!==playbackGeneration)return;
     status(fromCache?"notePlayingCache":"notePlayingNew");
   }catch(err){
-    if(!signal.aborted){
+    if(!signal.aborted && generation===playbackGeneration){
       stopSpeech();
-      status(err.name==="NotAllowedError"?"notePlaybackBlocked":"noteVoiceUnavailable");
+      status(err.name==="NotAllowedError"?"noteVoiceRetry":"noteVoiceUnavailable");
     }
   }finally{if(abort?.signal===signal)abort=null;}
 }
@@ -198,6 +228,7 @@ window.addEventListener("alenaz:voice-reply", event=>{
 });
 updateVoiceButton();
 window.AlenazVoice={play,stopSpeech,toggleRecording,selected:()=>voice,
+  armenianVariant:()=>armenianVariant,
   consumePendingVoiceTurn:()=>{const active=pendingVoiceTurn;pendingVoiceTurn=false;return active;},
   isRecording:()=>recording||busy};
 })();
