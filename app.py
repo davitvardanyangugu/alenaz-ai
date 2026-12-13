@@ -778,8 +778,8 @@ def ui_translations():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    # These options keep their existing display behavior. They remain valid AI languages.
-    if code in {"en", "az", "tr"}:
+    # Every selectable language can now request interface translation.
+    if code == "en":
         return jsonify({"language": code, "translations": {}})
 
     cached = UI_TRANSLATION_CACHE.get(code)
@@ -810,7 +810,7 @@ def ui_translations():
                 "for interface controls, not conversational prose."
             ),
             "input": json.dumps(UI_TRANSLATION_SOURCE, ensure_ascii=False, separators=(",", ":")),
-            "max_output_tokens": 6000,
+            "max_output_tokens": 11000,
         }
         try:
             response = client.responses.create(**request_args)
