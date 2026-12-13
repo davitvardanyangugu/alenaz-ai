@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='subscriptions.css') }}?v=subscriptions-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='premium-lab.css') }}?v=beta-1">
   <link rel="stylesheet" href="{{ url_for('static', filename='voice-ai.css') }}?v=ai-voice-v1">
-  <link rel="stylesheet" href="{{ url_for('static', filename='live-voice.css') }}?v=live-v1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='live-voice.css') }}?v=live-v2">
   <link rel="stylesheet" href="{{ url_for('static', filename='features.css') }}?v=features-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='languages.css') }}?v=languages-v3">
 </head>
@@ -231,13 +231,15 @@
       <h2 id="liveVoiceTitle">Talk live with Alenaz</h2>
       <div class="live-voice-orb" aria-hidden="true"><span>✦</span></div>
       <p id="liveVoiceState" role="status" aria-live="polite">Connecting…</p>
-      <p id="liveVoiceCaption" class="live-voice-caption">Talk naturally in your language. Alenaz will answer aloud.</p>
-      <audio id="liveVoiceAudio" autoplay playsinline controls aria-label="Alenaz AI live audio"></audio>
+      <p id="liveVoiceTimer" class="live-voice-timer" aria-label="Call elapsed and maximum time">00:00 / 10:00</p>
+      <p id="liveVoiceCaption" class="live-voice-caption notranslate" translate="no" lang="und">Talk naturally in your language. Alenaz will answer aloud.</p>
+      <audio id="liveVoiceAudio" autoplay playsinline aria-label="Alenaz AI live audio"></audio>
+      <div class="live-voice-audio-actions"><button type="button" id="enableLiveAudio" class="live-voice-speaker hidden">🔊 Enable speaker</button><button type="button" id="retryLiveVoice" class="live-voice-retry hidden">Retry call</button></div>
       <div class="live-voice-controls">
         <button type="button" id="muteLiveVoice" class="live-voice-mute" aria-pressed="false">Mute mic</button>
         <button type="button" id="endLiveVoice" class="live-voice-end">End call</button>
       </div>
-      <p class="live-voice-note">AI-generated voice. Your microphone audio is processed by the AI provider during the call; it is not saved as a chat recording. Live calls are limited to four minutes and subject to hourly limits. Language and accent recognition vary.</p>
+      <p class="live-voice-note">AI-generated voice. Your microphone audio is processed by the AI provider during the call; it is not saved as a chat recording. Live calls have a ten-minute browser limit and remain subject to hourly limits. Language and accent recognition vary.</p>
     </div>
   </div>
 
@@ -431,7 +433,7 @@
 
   <script src="{{ url_for('static', filename='app.js') }}?v=multilingual-voice-v2"></script>
   <script src="{{ url_for('static', filename='voice-ai.js') }}?v=voice-autosend-v3" defer></script>
-  <script src="{{ url_for('static', filename='live-voice.js') }}?v=live-v1" defer></script>
+  <script src="{{ url_for('static', filename='live-voice.js') }}?v=live-v2" defer></script>
   <script src="{{ url_for('static', filename='languages.js') }}?v=languages-v4"></script>
   <script src="{{ url_for('static', filename='studio.js') }}?v=studio-v4" defer></script>
   <script src="{{ url_for('static', filename='library.js') }}?v=library-v1" defer></script>
