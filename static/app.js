@@ -307,6 +307,10 @@ function createMessageElement(message) {
   if (message.text) {
     const text = document.createElement("div");
     text.className = "message-text";
+    if (message.voiceTranscript) {
+      text.setAttribute("translate", "no");
+      text.classList.add("notranslate");
+    }
 
     if (message.role === "assistant") renderAssistantText(text, message);
     else text.textContent = message.text;
@@ -540,6 +544,7 @@ async function sendMessage() {
   const userMessage = {
     role: "user",
     text: userText,
+    voiceTranscript: voiceTurn,
     attachmentName: attachmentForRequest ? attachmentForRequest.name : null
   };
 
