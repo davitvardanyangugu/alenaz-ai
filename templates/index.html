@@ -289,7 +289,7 @@
     <div class="account-dialog" role="dialog" aria-modal="true" aria-labelledby="accountHeading">
       <div class="account-dialog-top"><span data-alenaz-i18n="accountKicker">ALENAZ · YOUR SPACE</span><button type="button" class="icon-button" id="accountClose" aria-label="Close account center">×</button></div>
       <div class="account-icon"><img src="{{ url_for('static', filename='alenaz-logo.webp') }}?v=brand-1" alt="Alenaz"></div>
-      <h2 id="accountHeading">Make it yours<span>.</span></h2>
+      <h2 id="accountHeading" data-alenaz-i18n-leading="accountTitle">Make it yours<span>.</span></h2>
       <p class="account-intro" data-alenaz-i18n="accountIntro">Create a personal profile for this browser. Online accounts and sync need secure sign-in.</p>
       <div class="account-state"><span class="account-state-dot"></span><div><strong data-alenaz-i18n="accountLocal">Local mode</strong><small data-alenaz-i18n="accountLocalNote">Not signed in · Chats stay on this device</small></div></div>
       <label class="account-name-label" for="accountNameInput" data-alenaz-i18n="accountName">Your display name</label>
@@ -331,7 +331,7 @@
       <header class="sub-head">
         <div>
           <p class="sub-eyebrow" data-alenaz-i18n="planKicker">ALENAZ · SUBSCRIPTION STUDIO</p>
-          <h2 id="subscriptionTitle">Find your superpower<span>.</span></h2>
+          <h2 id="subscriptionTitle" data-alenaz-i18n-leading="planTitle">Find your superpower<span>.</span></h2>
           <p class="sub-subtitle" data-alenaz-i18n="planSubtitle">Explore Free, Plus and Premium. Payments are not enabled.</p>
         </div>
         <button class="icon-button" id="subscriptionClose" type="button" aria-label="Close subscription plans">×</button>
@@ -354,7 +354,7 @@
           <a class="checkout-link" href="{{ url_for('premium_checkout') }}" data-alenaz-i18n="planPremiumCheckout">View Premium checkout</a>
         </article>
       </div>
-      <p class="sub-note">*Illustrative prices; no payment method is connected and no subscription is activated.</p>
+      <p class="sub-note" data-alenaz-i18n="planDisclaimer">*Illustrative prices; no payment method is connected and no subscription is activated.</p>
       <section class="sub-workspace" aria-labelledby="subWorkspaceTitle">
         <div class="sub-workspace-head">
           <div><h3 id="subWorkspaceTitle">Personal AI workspace</h3><p id="subActiveDescription">Preview Plus or Premium to try browser-only personalization.</p></div>
