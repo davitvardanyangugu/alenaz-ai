@@ -281,6 +281,7 @@ class AlenazAPITests(unittest.TestCase):
             {"language": ["fr"]},
             {"language": "fr", "chat_history": "do not upload"},
             {"language": "fr", "section": "private_chat"},
+            {"language": "fr", "section": []},
             {"language": "custom:hello;evil"},
         ]:
             with self.subTest(payload=payload):
