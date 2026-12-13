@@ -228,9 +228,9 @@ def ui_translation_source_for(section):
     if section == "lab":
         return {key: value for key, value in UI_TRANSLATION_SOURCE.items()
                 if key.startswith("lab")}
+    prompt_keys = set(ui_translation_source_for("prompts"))
     return {key: value for key, value in UI_TRANSLATION_SOURCE.items()
-            if key not in ui_translation_source_for("prompts")
-            and not key.startswith("lab")}
+            if key not in prompt_keys and not key.startswith("lab")}
 
 
 
