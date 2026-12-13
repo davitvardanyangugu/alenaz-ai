@@ -575,6 +575,7 @@ async function sendMessage() {
     mode: $("modeSelect").value,
     language: settings.language || "en",
     voice_auto_language: voiceTurn,
+    ...(voiceTurn ? {armenian_variant:window.AlenazVoice?.armenianVariant?.() || "auto"} : {}),
     attachment: attachmentForRequest
   };
   // Optional browser-local demo preferences. No plan or payment claims are sent.
