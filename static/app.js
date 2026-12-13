@@ -16,7 +16,7 @@ let settings = Object.assign({
   displayName: "Guest",
   speak: false,
   compact: false,
-  theme: "dark",
+  theme: "light",
   language: "en"
 }, loadJSON(SETTINGS_KEY, {}));
 
