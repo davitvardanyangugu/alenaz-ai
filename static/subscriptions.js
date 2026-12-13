@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  const t = (key,fallback) => window.AlenazLanguages?.translate?.(key) || fallback;
   const KEY = "alenaz_subscriptions_demo_v1";
   const VALID_PLANS = ["free", "plus", "pro"];
   const VALID_PERSONAS = ["balanced", "friendly", "teacher", "concise", "creative", "developer"];
@@ -28,7 +29,7 @@
   const showFeedback = (message) => { if ($("subFeedback")) $("subFeedback").textContent = message; };
   const save = () => {
     try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
-    catch (_) { showFeedback("Could not save locally. Check browser storage settings."); return false; }
+    catch (_) { showFeedback(t("planSaveError","Could not save locally. Check browser storage settings.")); return false; }
   };
   function readFields() {
     state.persona = VALID_PERSONAS.includes($("subPersona")?.value) ? $("subPersona").value : "balanced";
@@ -37,18 +38,35 @@
     state.agent_instructions = ($("subAgentInstructions")?.value || "").trim().slice(0,700);
     state.agent_enabled = !!$("subAgentEnabled")?.checked;
   }
+  function refreshPlanLabels() {
+    document.querySelectorAll("[data-preview-card]").forEach(card => {
+      const active = card.getAttribute("data-preview-card") === state.plan;
+      const button = card.querySelector("button");
+      if(button){
+        const label=active && state.plan==="free"
+          ? t("planPreviewingFree","Previewing Free ✓")
+          : card.getAttribute("data-preview-card")==="free"
+            ? t("planPreviewFree","Preview Free")
+            : "Preview "+planLabel(card.getAttribute("data-preview-card"));
+        button.textContent=label;
+      }
+    });
+    if($("subActiveDescription"))$("subActiveDescription").textContent=t(
+      "planUnavailable","Plus and Premium subscriptions are not live yet; no payments are being collected."
+    );
+  }
+  window.addEventListener("alenaz:language-changed",refreshPlanLabels);
+  window.addEventListener("alenaz:ui-translated",refreshPlanLabels);
   function render() {
     const plan = state.plan;
     document.querySelectorAll("[data-preview-card]").forEach(card => {
       const active = card.getAttribute("data-preview-card") === plan;
       card.classList.toggle("selected", active);
       const button = card.querySelector("button");
-      if (button) { button.textContent = active ? "Previewing " + planLabel(plan) + " ✓" : "Preview " + planLabel(card.getAttribute("data-preview-card")); button.setAttribute("aria-pressed", String(active)); }
+      if (button) button.setAttribute("aria-pressed", String(active));
     });
     $("subCurrentPlan").textContent = "FREE";
-    $("subActiveDescription").textContent = plan === "free"
-      ? "Plus and Premium subscriptions are not live yet; no payments are being collected."
-      : "Plus and Premium subscriptions are not live yet; no payments are being collected.";
+    refreshPlanLabels();
     $("subPersona").value = state.persona;
     $("subMemory").value = state.memory;
     $("subAgentName").value = state.agent_name;
@@ -87,10 +105,10 @@
     if (!paidPreview()) return;
     const chat = typeof currentConversation === "function" ? currentConversation() : null;
     if (!chat || !Array.isArray(chat.messages) || !chat.messages.length) {
-      showFeedback("Open a conversation with messages before exporting a report."); return;
+      showFeedback(t("planReportEmpty","Open a conversation with messages before exporting a report.")); return;
     }
     const report = window.open("", "_blank");
-    if (!report) { showFeedback("Allow popups for Alenaz to open the printable report."); return; }
+    if (!report) { showFeedback(t("planPopupBlocked","Allow popups for Alenaz to open the printable report.")); return; }
     report.document.open();
     report.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Alenaz chat report</title><style>body{font:15px/1.65 system-ui;margin:48px auto;padding:0 24px;max-width:780px;color:#252344}h1{font-size:27px}article{break-inside:avoid;border-top:1px solid #ddd;padding:14px 0}h2{font-size:12px;text-transform:uppercase;color:#7351a9;letter-spacing:1px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.print-btn{padding:10px 14px;background:#503b9d;color:#fff;border:0;border-radius:6px;cursor:pointer}@media print{.print-btn{display:none}body{margin:18mm auto}}</style></head><body><button class="print-btn" onclick="window.print()">Print / Save as PDF</button><h1 id="reportTitle"></h1><p>Exported from Alenaz · local chat report</p><main id="reportMessages"></main></body></html>');
     report.document.close();
@@ -105,7 +123,7 @@
       article.append(header, content);
       main.append(article);
     });
-    showFeedback("Report opened. Choose Print / Save as PDF in the new tab.");
+    showFeedback(t("planReportOpened","Report opened. Choose Print / Save as PDF in the new tab."));
   }
   $("subscriptionNav")?.addEventListener("click", open);
   $("subscriptionClose")?.addEventListener("click", close);
@@ -117,7 +135,7 @@
     if (next !== "free") return;
     if (!VALID_PLANS.includes(next)) return;
     state.plan = next;
-    save(); render(); showFeedback("Preview changed to " + planLabel(next) + ". No payment was made and server limits did not change.");
+    save(); render(); showFeedback(t("planFeedbackFree","Preview changed to Free. No payment was made and server limits did not change."));
   }));
   $("subSave")?.addEventListener("click", () => {
     if (!paidPreview()) return;
