@@ -84,6 +84,23 @@ class VoiceLiveTests(unittest.TestCase):
         self.assertIn("Do not translate to English",args["prompt"])
 
 
+    def test_western_armenian_transcription_preserves_original_letters(self):
+        from io import BytesIO
+        result=SimpleNamespace(text="Բարեւ, ի՞նչպէս ես")
+        audio=SimpleNamespace(transcriptions=SimpleNamespace(
+            create=MagicMock(return_value=result)
+        ))
+        client=SimpleNamespace(audio=audio)
+        with patch.object(server,"require_client",return_value=(client,None)):
+            response=self.browser.post("/api/voice/transcribe",data={
+                "audio": (BytesIO(b"mock-audio"),"western.m4a","audio/mp4"),
+                "armenian_variant":"western",
+            },content_type="multipart/form-data")
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.json["text"],"Բարեւ, ի՞նչպէս ես")
+        args=audio.transcriptions.create.call_args.kwargs
+        self.assertIn("Western Armenian",args["prompt"])
+
     def test_western_and_eastern_armenian_live_preferences(self):
         for variant, term in (("western", "Western Armenian"),
                               ("eastern", "Eastern Armenian")):
@@ -115,6 +132,10 @@ class VoiceLiveTests(unittest.TestCase):
                     "message":"Բարեւ","voice_auto_language":True,"armenian_variant":variant
                 })
                 self.assertEqual(chat.status_code,400)
+        invalid_audio=self.browser.post("/api/voice/transcribe",data={
+            "armenian_variant":"unexpected",
+        },content_type="multipart/form-data")
+        self.assertEqual(invalid_audio.status_code,400)
         self.assertFalse(server.usage)
 
     def test_western_armenian_tts_preserves_spoken_text(self):
