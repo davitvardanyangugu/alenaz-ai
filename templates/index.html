@@ -336,7 +336,7 @@
         </div>
         <button class="icon-button" id="subscriptionClose" type="button" aria-label="Close subscription plans">×</button>
       </header>
-      <p class="sub-safety" role="note"><strong>Payments not yet live — no charges.</strong> Plans and checkout information are available here. A purchase will only be possible after verified adult-owned merchant setup and payment testing. Server usage limits stay the same for everyone.</p>
+      <p class="sub-safety" role="note" data-alenaz-i18n="planWarning">Payments are not live—no charges. Plans and checkout information are previews. Purchases require verified adult-owned merchant setup and payment testing. Server usage limits stay the same for everyone.</p>
       <div class="sub-grid" role="group" aria-label="Preview a plan">
         <article class="sub-plan" data-preview-card="free">
           <p class="sub-plan-kicker">START HERE</p><h3>Free</h3><p class="sub-price">$0 <small>/ month</small></p>
@@ -439,7 +439,7 @@
   <script src="{{ url_for('static', filename='studio.js') }}?v=studio-v4" defer></script>
   <script src="{{ url_for('static', filename='library.js') }}?v=library-i18n-v2" defer></script>
   <script src="{{ url_for('static', filename='features.js') }}?v=features-i18n-v2" defer></script>
-  <script src="{{ url_for('static', filename='subscriptions.js') }}?v=production-checkout-v1" defer></script>
+  <script src="{{ url_for('static', filename='subscriptions.js') }}?v=subscriptions-i18n-v2" defer></script>
   <script src="{{ url_for('static', filename='premium-lab.js') }}?v=premium-i18n-v2" defer></script>
 </body>
 </html>
