@@ -181,5 +181,6 @@ window.addEventListener("alenaz:voice-reply", event=>{
   if(response)void play(response);
 });
 window.AlenazVoice={play,stopSpeech,toggleRecording,selected:()=>voice,
-  consumePendingVoiceTurn:()=>{const active=pendingVoiceTurn;pendingVoiceTurn=false;return active;}};
+  consumePendingVoiceTurn:()=>{const active=pendingVoiceTurn;pendingVoiceTurn=false;return active;},
+  isRecording:()=>recording||busy};
 })();
