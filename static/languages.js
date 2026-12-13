@@ -227,7 +227,7 @@
       askDesc:"Turn a question into your next breakthrough.",researchDesc:"Search the web and get to the interesting stuff.",
       artDesc:"Dream it up. Watch it come to life.",buildDesc:"From the first line to a finished project.",
       inspiration:"Try one of these.", disclaimer:"Alenaz can make mistakes. Verify information that matters.",
-      promptPlaceholder:"Ask Alenaz anything…", preferences:"Preferences", profileQuestion:"What should Alenaz call you?",
+      promptPlaceholder:"Ask anything", preferences:"Preferences", profileQuestion:"What should Alenaz call you?",
       aloud:"Read answers aloud", aloudDesc:"Use your device's built-in text-to-speech voice.",
       compact:"Compact conversations", compactDesc:"Display messages closer together.",
       privacy:"About Alenaz & privacy", privacyDesc:"Alenaz is an AI assistant application created by David Vardanyan and powered by an external AI provider. Your chat history and preferences are saved in this browser, not in a cloud account. When you send messages, use web search, or upload files, that content is processed by the configured AI service. You can export your chats from Saved Chats or clear locally saved conversations here.",
@@ -252,7 +252,7 @@
       askDesc:"Հարցդ դարձրու նոր բացահայտում։",researchDesc:"Որոնիր համացանցում ու գտիր օգտակար նյութեր։",
       artDesc:"Նկարագրիր գաղափարդ և ստեղծիր պատկեր։",buildDesc:"Գաղափարից մինչև պատրաստի նախագիծ։",
       inspiration:"Փորձիր սրանք։",disclaimer:"Alenaz-ը կարող է սխալվել։ Կարևոր տեղեկությունը ստուգիր։",
-      promptPlaceholder:"Հարցրու Alenaz-ին…",preferences:"Կարգավորումներ",profileQuestion:"Ինչպե՞ս դիմի քեզ Alenaz-ը։",
+      promptPlaceholder:"Հարցրու ինչ ցանկանաս",preferences:"Կարգավորումներ",profileQuestion:"Ինչպե՞ս դիմի քեզ Alenaz-ը։",
       aloud:"Բարձրաձայն կարդալ պատասխանները",aloudDesc:"Օգտագործել սարքի ձայնային հնարավորությունները։",
       compact:"Կոմպակտ զրույցներ",compactDesc:"Հաղորդագրությունները ավելի մոտ դասավորել։",
       privacy:"Alenaz-ի և գաղտնիության մասին",privacyDesc:"Alenaz-ը Դավիթ Վարդանյանի ստեղծած AI հավելվածն է, որն աշխատում է արտաքին AI մատակարարի միջոցով։ Զրույցներն ու կարգավորումները պահվում են այս դիտարկիչում, ոչ թե ամպային հաշվում։ Ուղարկված հաղորդագրություններն ու ֆայլերը մշակվում են ընտրված AI ծառայության կողմից։ Զրույցները կարող ես արտահանել կամ ջնջել։",
@@ -277,7 +277,7 @@
       askDesc:"Преврати вопрос в открытие.",researchDesc:"Ищи в интернете и находи самое интересное.",
       artDesc:"Придумай и воплоти.",buildDesc:"От первой строки до готового проекта.",
       inspiration:"Попробуй это.",disclaimer:"Alenaz может ошибаться. Проверяй важную информацию.",
-      promptPlaceholder:"Спроси Alenaz о чём угодно…",preferences:"Настройки",profileQuestion:"Как Alenaz должен к тебе обращаться?",
+      promptPlaceholder:"Спроси что угодно",preferences:"Настройки",profileQuestion:"Как Alenaz должен к тебе обращаться?",
       aloud:"Озвучивать ответы",aloudDesc:"Использовать голосовые возможности устройства.",
       compact:"Компактные сообщения",compactDesc:"Расположить сообщения ближе друг к другу.",
       privacy:"О приложении и конфиденциальности",privacyDesc:"Alenaz — приложение с ИИ, созданное Давидом Варданяном и работающее через внешнего поставщика ИИ. Чаты и настройки хранятся в этом браузере, а не в облачном аккаунте. Отправленные сообщения и файлы обрабатываются ИИ-сервисом. Вы можете экспортировать или удалить локальные чаты.",
@@ -524,7 +524,7 @@
     const intro = $("langScreenDescription");
     if(intro) intro.textContent = ui("languageSub");
   }
-  const CACHE_PREFIX = "alenaz_dashboard_locale_v6_";
+  const CACHE_PREFIX = "alenaz_dashboard_locale_v7_";
   const I18N_EXCEPTIONS = new Set(["en"]);
   const sectionRequests = new Map();
   const sectionControllers = new Map();
@@ -543,14 +543,14 @@
     try {
       const raw = localStorage.getItem(CACHE_PREFIX + encodeURIComponent(language+":"+section));
       const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && parsed.version === 6 && parsed.translations && typeof parsed.translations === "object"
+      return parsed && parsed.version === 7 && parsed.translations && typeof parsed.translations === "object"
         ? parsed.translations : null;
     } catch (_) { return null; }
   }
   function saveTranslationCache(language,section,translations) {
     try {
       localStorage.setItem(CACHE_PREFIX + encodeURIComponent(language+":"+section),
-        JSON.stringify({version:6,translations}));
+        JSON.stringify({version:7,translations}));
     } catch (_) { /* Browser storage is optional; the translation still works. */ }
   }
   function applyRemoteTranslations(language,values) {
