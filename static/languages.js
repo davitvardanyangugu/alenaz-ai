@@ -366,6 +366,9 @@
   Object.assign(STRINGS.en,{"planUnavailable":"Plus and Premium subscriptions are not live yet; no payments are being collected.","planPreviewingFree":"Previewing Free ✓","planFeedbackFree":"Preview changed to Free. No payment was made and server limits did not change.","planSaveError":"Could not save locally. Check browser storage settings.","planReportEmpty":"Open a conversation with messages before exporting a report.","planPopupBlocked":"Allow popups for Alenaz to open the printable report.","planReportOpened":"Report opened. Choose Print / Save as PDF in the new tab.","planWarning":"Payments are not live—no charges. Plans and checkout information are previews. Purchases require verified adult-owned merchant setup and payment testing. Server usage limits stay the same for everyone."});
   Object.assign(STRINGS.hy,{"planUnavailable":"Plus և Premium բաժանորդագրությունները դեռ ակտիվ չեն։ Վճարումներ չեն գանձվում։","planPreviewingFree":"Դիտվում է Free-ը ✓","planFeedbackFree":"Ընտրվել է Free ցուցադրությունը։ Գումար չի գանձվել, և սերվերի սահմանաչափերը չեն փոխվել։","planSaveError":"Չհաջողվեց պահել այս դիտարկիչում։ Ստուգիր պահեստի կարգավորումները։","planReportEmpty":"Հաշվետվությունն արտահանելու համար բացիր հաղորդագրություններով զրույց։","planPopupBlocked":"Թույլատրի՛ր բացվող պատուհանները՝ հաշվետվությունը բացելու համար։","planReportOpened":"Հաշվետվությունը բացվեց։ Ընտրիր Տպել / Պահել PDF ձևաչափով։","planWarning":"Վճարումները դեռ ակտիվ չեն, գումար չի գանձվում։ Բաժանորդագրությունների և վճարման էջերը ցուցադրական են։ Գնումները հնարավոր կլինեն միայն չափահասի հաստատված վաճառողային հաշվից և վճարումների փորձարկումից հետո։ Սերվերի սահմանաչափերը բոլորի համար նույնն են։"});
   Object.assign(STRINGS.ru,{"planUnavailable":"Подписки Plus и Premium пока не активны; платежи не принимаются.","planPreviewingFree":"Просмотр Free ✓","planFeedbackFree":"Выбран предварительный просмотр Free. Оплата не производилась, лимиты сервера не изменились.","planSaveError":"Не удалось сохранить локально. Проверьте настройки хранилища.","planReportEmpty":"Откройте чат с сообщениями перед экспортом отчёта.","planPopupBlocked":"Разрешите всплывающие окна, чтобы открыть печатный отчёт.","planReportOpened":"Отчёт открыт. Выберите Печать / Сохранить в PDF.","planWarning":"Оплата пока не работает, списаний нет. Страницы планов и оплаты являются предварительными. Покупки возможны только после настройки проверенного торгового аккаунта взрослого и тестирования платежей. Лимиты сервера одинаковы для всех."});
+  Object.assign(STRINGS.en,{"armVariantLabel":"Armenian voice pronunciation","armVariantAuto":"Automatic — follow the speaker","armVariantEastern":"Eastern Armenian (Հայաստան)","armVariantWestern":"Western Armenian (Արեւմտահայերէն)","armVariantHelp":"For Armenian Listen, voice notes and live calls. Other languages follow the speaker. Exact accents depend on AI voice support.","noteAudioInterrupted":"Audio was interrupted. Tap Listen again to resume.","noteVoiceRetry":"Playback needs another tap on iPhone. Tap Listen again; your clip is cached.","liveAudioInterrupted":"Audio paused or interrupted. Tap Enable speaker to restore sound."});
+  Object.assign(STRINGS.hy,{"armVariantLabel":"Հայերենի արտասանության տարբերակ","armVariantAuto":"Ինքնաբերաբար՝ հետևել խոսողին","armVariantEastern":"Արևելահայերեն (Հայաստան)","armVariantWestern":"Արևմտահայերեն (Արեւմտահայերէն)","armVariantHelp":"Գործում է հայերեն լսելու, ձայնային հաղորդագրությունների և զանգերի համար։ Այլ լեզուներով խոսքը հետևում է խոսողին։ Արտասանությունը կախված է AI ձայնից։","noteAudioInterrupted":"Ձայնի նվագարկումն ընդհատվել է։ Կրկին սեղմիր «Լսել»։","noteVoiceRetry":"iPhone-ում նվագարկելու համար կրկին սեղմիր «Լսել»․ ձայնը պահպանված է։","liveAudioInterrupted":"Ձայնն ընդհատվեց։ Սեղմիր «Միացնել բարձրախոսը»՝ շարունակելու համար։"});
+  Object.assign(STRINGS.ru,{"armVariantLabel":"Вариант армянского произношения","armVariantAuto":"Автоматически — как говорит собеседник","armVariantEastern":"Восточноармянский (Հայաստան)","armVariantWestern":"Западноармянский (Արեւմտահայերէն)","armVariantHelp":"Для армянского озвучивания, голосовых сообщений и звонков. Другие языки следуют за собеседником. Акцент зависит от модели.","noteAudioInterrupted":"Воспроизведение прервано. Нажмите «Слушать» ещё раз.","noteVoiceRetry":"На iPhone нужно ещё раз нажать «Слушать». Запись сохранена в кэше.","liveAudioInterrupted":"Звук прервался. Нажмите «Включить динамик», чтобы восстановить звук."});
   // Keep reviewed translations separate from AI translations across multiple UI sections.
   const REVIEWED = {hy:{...STRINGS.hy},ru:{...STRINGS.ru}};
   // Instant core dashboard labels for common languages, before the full async translation.
@@ -518,7 +521,7 @@
     const intro = $("langScreenDescription");
     if(intro) intro.textContent = ui("languageSub");
   }
-  const CACHE_PREFIX = "alenaz_dashboard_locale_v5_";
+  const CACHE_PREFIX = "alenaz_dashboard_locale_v6_";
   const I18N_EXCEPTIONS = new Set(["en"]);
   const sectionRequests = new Map();
   const sectionControllers = new Map();
@@ -537,14 +540,14 @@
     try {
       const raw = localStorage.getItem(CACHE_PREFIX + encodeURIComponent(language+":"+section));
       const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && parsed.version === 5 && parsed.translations && typeof parsed.translations === "object"
+      return parsed && parsed.version === 6 && parsed.translations && typeof parsed.translations === "object"
         ? parsed.translations : null;
     } catch (_) { return null; }
   }
   function saveTranslationCache(language,section,translations) {
     try {
       localStorage.setItem(CACHE_PREFIX + encodeURIComponent(language+":"+section),
-        JSON.stringify({version:5,translations}));
+        JSON.stringify({version:6,translations}));
     } catch (_) { /* Browser storage is optional; the translation still works. */ }
   }
   function applyRemoteTranslations(language,values) {
