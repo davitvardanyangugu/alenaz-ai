@@ -261,13 +261,31 @@ class AlenazAPITests(unittest.TestCase):
                 self.assertEqual(response.status_code, 400)
         self.assertFalse(server.usage)
 
-    def test_nonpriority_languages_still_available_without_translation_calls(self):
-        for code in ["az", "tr", "en"]:
-            with self.subTest(code=code):
-                response = self.client.post("/api/ui_translations", json={"language": code})
-                self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.json["translations"], {})
-        self.assertFalse(server.usage)
+    def test_all_selected_languages_can_translate_interface(self):
+        # Azerbaijani and Turkish remain in the secondary menu, but selecting
+        # them should translate the actual interface, like any other language.
+        translated = {
+            key: "Localized: " + value
+            for key, value in server.UI_TRANSLATION_SOURCE.items()
+        }
+        fake = self.fake_client(response=SimpleNamespace(
+            output_text=json.dumps(translated, ensure_ascii=False)
+        ))
+        with patch.object(server, "require_client", return_value=(fake, None)):
+            for code in ["az", "tr"]:
+                with self.subTest(code=code):
+                    response = self.client.post("/api/ui_translations", json={"language": code})
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(response.json["translations"]["voiceTitle"], translated["voiceTitle"])
+            english = self.client.post("/api/ui_translations", json={"language": "en"})
+            self.assertEqual(english.status_code, 200)
+            self.assertEqual(english.json["translations"], {})
+        self.assertEqual(fake.responses.create.call_count, 2)
+
+    def test_new_ui_catalog_contains_voice_and_custom_button_labels(self):
+        for key in ["voiceTitle", "guiEndCall", "guiSpeaker", "liveMicDenied",
+                    "noteTranscribing", "librarySave", "accountSave", "planPreviewFree"]:
+            self.assertIn(key, server.UI_TRANSLATION_SOURCE)
 
     def test_ui_translation_provider_errors_are_sanitized(self):
         fake = self.fake_client(error=RuntimeError("secret provider traceback"))
