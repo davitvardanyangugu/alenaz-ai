@@ -29,6 +29,7 @@ function setup(initial=""){
  }
  const context=vm.createContext({
    window:{MediaRecorder:Recorder,addEventListener:(name,fn)=>{events[name]=fn}},
+   MediaRecorder:Recorder,
    document:{getElementById:get},
    navigator:{mediaDevices:{getUserMedia:async()=>({
      getTracks:()=>[{stop(){stops++}}]
