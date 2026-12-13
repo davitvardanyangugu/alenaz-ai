@@ -20,11 +20,12 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='custom-gui.css') }}?v=gui-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='features.css') }}?v=features-v1">
   <link rel="stylesheet" href="{{ url_for('static', filename='languages.css') }}?v=languages-v3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='chat-first.css') }}?v=chat-first-v1">
 </head>
-<body>
+<body class="chat-first light">
   <a class="skip-link" href="#promptInput">Skip to message input</a>
   <div class="app-shell">
-    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <aside class="sidebar" id="sidebar" aria-label="Dashboard navigation">
       <div class="sidebar-top">
         <div class="brand-row">
           <button class="brand" id="brandButton" aria-label="Alenaz home">
@@ -38,7 +39,17 @@
       </div>
 
       <nav class="sidebar-navigation" aria-label="Workspace">
-        <div class="section-label">WORKSPACE</div>
+        <div class="sidebar-modes" id="dashboardModes" role="group" aria-labelledby="dashboardModesLabel">
+          <div class="section-label" id="dashboardModesLabel" data-alenaz-i18n="chatModesLabel">CHAT MODES</div>
+          <div class="dashboard-modes-grid">
+            <button type="button" class="dashboard-mode-option active" data-dashboard-mode="auto" aria-pressed="true"><span aria-hidden="true">✳</span><strong data-alenaz-i18n="chatModeAuto">Auto</strong></button>
+            <button type="button" class="dashboard-mode-option" data-dashboard-mode="study" aria-pressed="false"><span aria-hidden="true">◎</span><strong data-alenaz-i18n="chatModeStudy">Study</strong></button>
+            <button type="button" class="dashboard-mode-option" data-dashboard-mode="creative" aria-pressed="false"><span aria-hidden="true">✿</span><strong data-alenaz-i18n="chatModeCreative">Creative</strong></button>
+            <button type="button" class="dashboard-mode-option" data-dashboard-mode="code" aria-pressed="false"><span aria-hidden="true">⌘</span><strong data-alenaz-i18n="chatModeCode">Code</strong></button>
+            <button type="button" class="dashboard-mode-option wide" data-dashboard-mode="swear" aria-pressed="false"><span aria-hidden="true">⚡</span><strong data-alenaz-i18n="chatModeSwear">Strong swearing</strong></button>
+          </div>
+        </div>
+        <div class="section-label" data-alenaz-i18n="chatToolsLabel">TOOLS &amp; WORKSPACE</div>
         <button class="sidebar-action nav-home" id="homeNav" type="button"><span class="nav-icon" aria-hidden="true">⌂</span><span id="homeNavLabel">Home</span><span class="nav-hint">↗</span></button>
         <button class="sidebar-action" id="sidebarSearch" type="button"><span class="nav-icon" aria-hidden="true">⌕</span><span id="sidebarSearchLabel">Web search</span></button>
         <button class="sidebar-action" id="sidebarImage" type="button"><span class="nav-icon" aria-hidden="true">◇</span><span id="sidebarImageLabel">Image generation</span></button>
@@ -72,7 +83,7 @@
     <main class="main" id="mainContent">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-button menu-button" id="openSidebar" type="button" data-alenaz-i18n-aria="uiOpenSidebar" aria-label="Open sidebar">☰</button>
+          <button class="icon-button menu-button dashboard-launch" id="openSidebar" type="button" data-alenaz-i18n-aria="chatDashboardOpen" data-alenaz-i18n-title="chatDashboardOpen" aria-label="Open dashboard" title="Open dashboard" aria-expanded="false" aria-controls="sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 16h10"/><circle cx="19" cy="16" r="2.5" fill="currentColor" stroke="none"/></svg></button>
           <span class="topbar-breadcrumb" data-alenaz-i18n="workspace">Workspace</span>
           <span class="topbar-divider">/</span>
           <span class="topbar-current" id="viewTitle">Overview</span>
@@ -95,74 +106,12 @@
 
       <section class="conversation" id="conversation" aria-label="AI workspace">
         <div class="welcome" id="welcome">
-          <div class="dashboard">
-            <div class="dashboard-overline"><span class="green-dot"></span> <span data-alenaz-i18n="dashboardKicker">THE PERSONAL AI WORKSPACE</span> <span class="overview-line"></span> <span class="dashboard-version">ALENAZ / 04</span></div>
-
-            <section class="hero-layout" aria-label="Welcome">
-              <div class="hero-editorial">
-                <p class="hero-eyebrow" id="timeGreeting">YOUR SPACE TO THINK BIG</p>
-                <h1>Where good ideas<br>become <span class="headline-highlight">great things<span class="headline-period">.</span></span></h1>
-                <p class="hero-intro" id="heroIntro">Meet your new creative sidekick. For the questions, the big plans, and everything you haven't imagined yet.</p>
-                <div class="hero-ctas">
-                  <button class="hero-start" id="heroStart" type="button"><span id="heroStartLabel">Start creating</span> <span aria-hidden="true">↗</span></button>
-                  <button class="hero-explore" id="heroExplore" type="button"><span id="heroExploreLabel">Explore ideas</span> <span aria-hidden="true">↓</span></button>
-                </div>
-                <div class="hero-meta"><span class="hero-meta-circle">✳</span><span data-alenaz-i18n="heroMeta">YOUR IDEAS, YOUR WORKSPACE</span></div>
-                <div class="launch-note"><span class="launch-dot" aria-hidden="true"></span><span>Public beta · Existing usage limits apply · Paid plans are previews only</span><button id="heroPremium" type="button">Explore plans →</button></div>
-              </div>
-
-              <aside class="hero-display" aria-label="Workspace activity">
-                <div class="display-top"><span data-alenaz-i18n="displayTop">YOUR CREATIVE SPACE</span><span class="display-top-symbol">✦ ✦</span></div>
-                <div class="display-orbit" aria-hidden="true"><div class="orbit-outline orbit-large"></div><div class="orbit-outline orbit-medium"></div><div class="orbit-outline orbit-small"></div><div class="orbit-center"><img class="hero-alenaz-symbol" src="{{ url_for('static', filename='alenaz-logo.webp') }}?v=brand-1" alt=""></div><div class="orbit-satellite sat-one">✳</div><div class="orbit-satellite sat-two">✺</div></div>
-                <div class="display-bottom"><div><span class="display-tiny" data-alenaz-i18n="chatsCount">CHATS IN THIS BROWSER</span><strong id="dashboardChatsCount">0</strong></div><div><span class="display-tiny" data-alenaz-i18n="messagesCount">MESSAGES SENT</span><strong id="dashboardMessagesCount">0</strong></div><div class="display-indicator" aria-hidden="true">↗</div></div>
-              </aside>
-            </section>
-
-            <section class="tools-section" id="toolsSection" aria-label="AI tools">
-              <div class="section-heading"><div><p class="eyebrow" data-alenaz-i18n="toolkitLabel">THE TOOLKIT</p><h2 id="toolsHeading">What do you feel like doing?</h2></div><span class="section-heading-side"><span data-alenaz-i18n="toolkitHint">FOUR WAYS TO GET STARTED</span> <span aria-hidden="true">↙</span></span></div>
-              <div class="starter-grid">
-                <button class="starter-card tool-talk" data-prompt="Let's brainstorm. Help me come up with three original ideas for something exciting." type="button">
-                  <span class="tool-top"><span class="tool-symbol" aria-hidden="true">✳</span><span class="tool-arrow" aria-hidden="true">↗</span></span>
-                  <span class="tool-bottom"><strong>Ask anything</strong><small>Turn a question into your next breakthrough.</small></span>
-                  <span class="tool-index">01 / CHAT</span>
-                </button>
-                <button class="starter-card tool-research" data-tool="search" type="button">
-                  <span class="tool-top"><span class="tool-symbol" aria-hidden="true">⌕</span><span class="tool-arrow" aria-hidden="true">↗</span></span>
-                  <span class="tool-bottom"><strong>Go explore</strong><small>Search the web and get to the interesting stuff.</small></span>
-                  <span class="tool-index">02 / RESEARCH</span>
-                </button>
-                <button class="starter-card tool-art" data-tool="image" type="button">
-                  <span class="tool-top"><span class="tool-symbol" aria-hidden="true">◇</span><span class="tool-arrow" aria-hidden="true">↗</span></span>
-                  <span class="tool-bottom"><strong>Make some art</strong><small>Dream it up. Watch it come to life.</small></span>
-                  <span class="tool-index">03 / IMAGES</span>
-                </button>
-                <button class="starter-card tool-build" data-prompt="I want to build something cool. Help me plan and code a small working project." type="button">
-                  <span class="tool-top"><span class="tool-symbol" aria-hidden="true">⌘</span><span class="tool-arrow" aria-hidden="true">↗</span></span>
-                  <span class="tool-bottom"><strong>Build something</strong><small>From the first line to a finished project.</small></span>
-                  <span class="tool-index">04 / CODE</span>
-                </button>
-                <button class="starter-card tool-swear" data-set-mode="swear" type="button">
-                  <span class="tool-top"><span class="tool-symbol" aria-hidden="true">⚡</span><span class="tool-arrow" aria-hidden="true">↗</span></span>
-                  <span class="tool-bottom"><strong data-alenaz-i18n="swearCardTitle">Strong swearing mode</strong><small data-alenaz-i18n="swearCardDesc">Bold, uncensored profanity and playful banter. No hate or threats.</small></span>
-                  <span class="tool-index">05 / TONE</span>
-                </button>
-              </div>
-            </section>
-
-            <div class="dashboard-lower">
-              <section class="recent-panel" aria-labelledby="recentHeading">
-                <div class="section-heading compact-heading"><div><p class="eyebrow" data-alenaz-i18n="recentLabel">PICK UP WHERE YOU LEFT OFF</p><h2 id="recentHeading" data-alenaz-i18n="recentHeading">Recent work</h2></div><button class="recent-counter recent-open-library" type="button" id="recentOpenLibrary" aria-label="Open saved chat library"><span data-alenaz-i18n="recentAll">All chats</span> ↗</button></div>
-                <div class="recent-home-list" id="recentHomeList"><div class="recent-empty"><span>✳</span><p data-alenaz-i18n="recentEmptyTitle">Your next great idea starts here.</p><small data-alenaz-i18n="recentEmptyDesc">Conversations you create will appear in this space.</small></div></div>
-              </section>
-              <section class="inspiration-panel" id="inspirationSection" aria-labelledby="inspirationHeading">
-                <div class="section-heading compact-heading"><div><p class="eyebrow" data-alenaz-i18n="inspirationLabel">NEED A SPARK?</p><h2 id="inspirationHeading">Try one of these.</h2></div></div>
-                <button class="inspiration-item" type="button" data-prompt="Be my personal tutor. Explain a difficult topic step by step, then quiz me." data-set-mode="study"><span class="inspiration-icon">◎</span><span><strong data-alenaz-i18n="inspirationStudyTitle">Learn anything, faster</strong><small data-alenaz-i18n="inspirationStudyDesc">Study mode · Guided learning</small></span><span>↗</span></button>
-                <button class="inspiration-item" type="button" data-prompt="Help me develop a unique visual concept with a distinctive style and memorable details." data-set-mode="creative"><span class="inspiration-icon">✿</span><span><strong data-alenaz-i18n="inspirationCreativeTitle">Find your next big idea</strong><small data-alenaz-i18n="inspirationCreativeDesc">Creative mode · Brainstorming</small></span><span>↗</span></button>
-                <button class="inspiration-item" type="button" data-prompt="Help me code a polished interactive website. Start by proposing a simple project structure." data-set-mode="code"><span class="inspiration-icon">⌁</span><span><strong data-alenaz-i18n="inspirationCodeTitle">Make a new project</strong><small data-alenaz-i18n="inspirationCodeDesc">Code mode · Start building</small></span><span>↗</span></button>
-              </section>
+          <section class="chat-welcome" aria-labelledby="dailyGreeting">
+            <div class="chat-welcome-content">
+              <p class="chat-day-greeting" id="dailyGreeting" aria-live="polite">Happy Sunday</p>
+              <h1 id="dailyQuestion" class="chat-welcome-question" data-alenaz-i18n="chatHomeQuestion">What's on your mind today?</h1>
             </div>
-            <footer class="dashboard-footer"><span><span data-alenaz-i18n="footerLeft">MADE FOR CURIOUS MINDS</span> <span>✳</span></span><span data-alenaz-i18n="footerRight">CREATE MORE. IMAGINE BIGGER.</span></footer>
-          </div>
+          </section>
         </div>
 
         <section class="library-view hidden" id="libraryView" aria-labelledby="libraryHeading">
@@ -215,7 +164,8 @@
             <div class="composer-bottom-left">
               <button class="composer-icon attach-action alenaz-gui-button" id="attachButton" type="button" data-alenaz-i18n-aria="guiAttach" data-alenaz-i18n-title="guiAttach" aria-label="Attach a file" title="Attach a file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
               <input type="file" id="fileInput" hidden accept="image/*,.pdf,.txt,.md,.csv,.json,.doc,.docx,.ppt,.pptx">
-              <select id="modeSelect" aria-label="AI mode"><option value="auto">✳ Auto mode</option><option value="study">◎ Study mode</option><option value="creative">✿ Creative mode</option><option value="code">⌘ Code mode</option><option value="swear">⚡ Strong swearing mode</option></select>
+              <button type="button" id="homeModeChip" class="chat-mode-shortcut" aria-controls="dashboardModes" aria-expanded="false" data-alenaz-i18n-aria="chatChooseMode" title="Choose chat mode"><span id="homeModeChipIcon" aria-hidden="true">✳</span><span id="homeModeChipText">Auto</span><span aria-hidden="true" class="chat-chip-chevron">⌄</span></button>
+              <select id="modeSelect" aria-label="AI mode" tabindex="-1" aria-hidden="true"><option value="auto">✳ Auto mode</option><option value="study">◎ Study mode</option><option value="creative">✿ Creative mode</option><option value="code">⌘ Code mode</option><option value="swear">⚡ Strong swearing mode</option></select>
             </div>
             <div class="composer-actions"><span class="composer-hint">ENTER ↵</span><button class="composer-icon alenaz-gui-button" id="voiceButton" type="button" data-alenaz-i18n-title="guiRecord" data-alenaz-i18n-aria="guiRecord" title="Record a voice message" aria-label="Record a voice message" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-4 0h8"/></svg><span class="gui-record-dot" aria-hidden="true"></span></button><button class="composer-icon live-voice-launch alenaz-gui-button" id="liveVoiceButton" type="button" data-alenaz-i18n-title="guiStartCall" data-alenaz-i18n-aria="guiStartCall" title="Start a live voice conversation" aria-label="Start a live voice conversation" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 16.9v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.95.36 1.88.68 2.78a2 2 0 0 1-.45 2.11L8.1 9.8a16 16 0 0 0 6.1 6.1l1.2-1.2a2 2 0 0 1 2.11-.45c.9.32 1.83.55 2.78.68A2 2 0 0 1 22 16.9Z"/></svg></button><button class="send-button alenaz-gui-button" id="sendButton" type="button" data-alenaz-i18n-aria="guiSend" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
           </div>
@@ -441,11 +391,12 @@
     </section>
   </div>
 
-  <script src="{{ url_for('static', filename='app.js') }}?v=armenian-voice-v5"></script>
+  <script src="{{ url_for('static', filename='app.js') }}?v=chat-first-v1"></script>
   <script src="{{ url_for('static', filename='voice-ai.js') }}?v=armenian-voice-v5" defer></script>
   <script src="{{ url_for('static', filename='live-voice.js') }}?v=armenian-voice-v4" defer></script>
-  <script src="{{ url_for('static', filename='languages.js') }}?v=languages-v6"></script>
+  <script src="{{ url_for('static', filename='languages.js') }}?v=chat-first-v7"></script>
   <script src="{{ url_for('static', filename='studio.js') }}?v=studio-v4" defer></script>
+  <script src="{{ url_for('static', filename='chat-first.js') }}?v=chat-first-v1" defer></script>
   <script src="{{ url_for('static', filename='library.js') }}?v=library-i18n-v2" defer></script>
   <script src="{{ url_for('static', filename='features.js') }}?v=features-i18n-v2" defer></script>
   <script src="{{ url_for('static', filename='subscriptions.js') }}?v=subscriptions-i18n-v2" defer></script>
