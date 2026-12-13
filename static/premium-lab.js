@@ -198,7 +198,7 @@
     inform("Saved preset removed. Previously loaded instructions remain until disabled above.");
   });
   document.querySelectorAll("[data-preview-plan]").forEach(button => button.addEventListener("click", () => { sync(); inform(""); }));
-  $("subscriptionNav")?.addEventListener("click", () => { sync(); renderAgents(); });
+  $("subscriptionNav")?.addEventListener("click", () => { sync(); renderAgents(); window.AlenazLanguages?.ensureSection?.("lab"); });
   $("heroPremium")?.addEventListener("click", () => $("subscriptionNav")?.click());
   renderAgents(); sync();
   window.AlenazPremiumLab = { voiceRate: () => plus() ? rate : 1, refresh: sync };
