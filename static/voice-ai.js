@@ -163,6 +163,7 @@ async function transcribe(blob,mime){
     const ext=mime.includes("mp4")?"m4a":mime.includes("ogg")?"ogg":"webm";
     const data=new FormData();
     data.append("audio",blob,"recording."+ext);
+    data.append("armenian_variant",armenianVariant);
     const resp=await fetch("/api/voice/transcribe",{method:"POST",body:data});
     const answer=await resp.json().catch(()=>({}));
     if(!resp.ok)throw Error(answer.error||"noteTranscriptionUnavailable");
