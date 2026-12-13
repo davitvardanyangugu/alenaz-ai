@@ -141,7 +141,11 @@ async function transcribe(blob,mime){
       input?.focus();
     }
   }catch(err){status(err.message||"Voice transcription failed.");}
-  finally{busy=false;if(button)button.disabled=false;resetMic();}
+  finally{
+    busy=false;
+    if(button)button.disabled=!!$("sendButton")?.classList.contains("stop-button");
+    resetMic();
+  }
 }
 function stopRecording(){
   if(recorder?.state!=="recording")return;
