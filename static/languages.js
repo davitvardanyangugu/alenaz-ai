@@ -363,6 +363,8 @@
   Object.assign(STRINGS.en,{"labTitle":"✦ Premium feature lab","labIntro":"Useful tools you can try now. Starter prompts are never sent automatically.","labEarly":"EARLY ACCESS","labImageTitle":"✦ Image Prompt Studio","labImageDesc":"Build a polished image prompt from a simple idea.","labImageIdea":"Your image idea","labStyle":"Style","labCinematic":"Cinematic","labIllustration":"Illustration","labMinimal":"Minimal graphic","labPhotographic":"Photographic","labImagePrepare":"Prepare image prompt","labVoiceTitle":"◉ Voice Experience","labVoiceDesc":"Adjust browser read-aloud speed. Available voices vary by device.","labPlaybackSpeed":"Playback speed","labVoiceSettings":"Open voice settings","labResearchTitle":"⌕ Research Brief","labResearchDesc":"Prepare a sourced web-search question; full Deep Research is planned.","labTopic":"Topic","labResearchPrepare":"Prepare research prompt","labCodeTitle":"⌘ Coding Starter","labCodeDesc":"Get a structured coding conversation; repository editing is not enabled.","labCodingGoal":"Coding goal","labCodePrepare":"Prepare coding prompt","labPresetTitle":"✳ Assistant Preset Library","labPresetDesc":"Save up to five assistant profiles locally. Use Name and Instructions above, then save.","labSavedProfiles":"Saved profiles","labChoosePreset":"Choose a preset","labSavePreset":"Save preset","labUseSelected":"Use selected","labDeletePreset":"Delete","labVideoTitle":"▣ Video Studio","labVideoDesc":"AI video generation isn't connected yet. No video has been created.","labComingLater":"COMING LATER","labDisclosure":"Demo only, not a paid subscription. Chat, search and images keep their limits. Checkout and cloud sync are not enabled.","labPlusPreview":"Plus & Premium preview","labPremiumPreview":"Premium preview","labPlanned":"Premium · Planned"});
   Object.assign(STRINGS.hy,{"labTitle":"✦ Premium հնարավորությունների լաբորատորիա","labIntro":"Փորձիր գործիքները։ Պատրաստի հուշումները ինքնաբերաբար չեն ուղարկվում։","labEarly":"ՎԱՂ ՀԱՍԱՆԵԼԻՈՒԹՅՈՒՆ","labImageTitle":"✦ Նկարի հուշումների ստուդիա","labImageDesc":"Պարզ գաղափարից ստեղծիր մանրամասն նկարի նկարագրություն։","labImageIdea":"Քո նկարի գաղափարը","labStyle":"Ոճ","labCinematic":"Կինեմատոգրաֆիկ","labIllustration":"Նկարազարդում","labMinimal":"Մինիմալ գրաֆիկա","labPhotographic":"Լուսանկարչական","labImagePrepare":"Պատրաստել նկարի հուշումը","labVoiceTitle":"◉ Ձայնային հնարավորություններ","labVoiceDesc":"Կարգավորիր բարձրաձայն ընթերցման արագությունը։ Ձայները կախված են սարքից։","labPlaybackSpeed":"Նվագարկման արագություն","labVoiceSettings":"Բացել ձայնի կարգավորումները","labResearchTitle":"⌕ Հետազոտության ամփոփում","labResearchDesc":"Պատրաստիր աղբյուրներով որոնման հարց։ Խոր հետազոտությունը դեռ նախատեսվում է։","labTopic":"Թեմա","labResearchPrepare":"Պատրաստել հետազոտության հուշումը","labCodeTitle":"⌘ Ծրագրավորման սկիզբ","labCodeDesc":"Սկսիր կառուցվածքային ծրագրավորման զրույց։ Ռեպոզիտորիան չի փոփոխվում։","labCodingGoal":"Ծրագրավորման նպատակ","labCodePrepare":"Պատրաստել կոդի հուշումը","labPresetTitle":"✳ Օգնականների ձևանմուշներ","labPresetDesc":"Պահիր մինչև հինգ օգնականի տեղային ձևանմուշ։ Օգտագործիր վերը նշված անունն ու հրահանգները։","labSavedProfiles":"Պահված ձևանմուշներ","labChoosePreset":"Ընտրիր ձևանմուշ","labSavePreset":"Պահպանել ձևանմուշը","labUseSelected":"Օգտագործել ընտրվածը","labDeletePreset":"Ջնջել","labVideoTitle":"▣ Տեսանյութերի ստուդիա","labVideoDesc":"AI տեսանյութերի ստեղծումը դեռ միացված չէ։ Տեսանյութ չի ստեղծվել։","labComingLater":"ԿԼԻՆԻ ԱՎԵԼԻ ՈՒՇ","labDisclosure":"Սա ցուցադրական տարբերակ է, ոչ թե վճարովի բաժանորդագրություն։ Զրույցը, որոնումն ու նկարները պահպանում են նույն սահմանաչափերը։ Վճարումն ու ամպային համաժամեցումը միացված չեն։","labPlusPreview":"Plus և Premium ցուցադրություն","labPremiumPreview":"Premium ցուցադրություն","labPlanned":"Premium · Նախատեսվում է"});
   Object.assign(STRINGS.ru,{"labTitle":"✦ Лаборатория Premium","labIntro":"Попробуйте полезные инструменты. Шаблоны не отправляются автоматически.","labEarly":"РАННИЙ ДОСТУП","labImageTitle":"✦ Студия промптов для изображений","labImageDesc":"Создайте продуманный промпт из простой идеи.","labImageIdea":"Ваша идея изображения","labStyle":"Стиль","labCinematic":"Кинематографичный","labIllustration":"Иллюстрация","labMinimal":"Минималистичная графика","labPhotographic":"Фотографический","labImagePrepare":"Подготовить промпт изображения","labVoiceTitle":"◉ Голосовые возможности","labVoiceDesc":"Настройте скорость чтения вслух. Голоса зависят от устройства.","labPlaybackSpeed":"Скорость воспроизведения","labVoiceSettings":"Открыть настройки голоса","labResearchTitle":"⌕ Исследовательская справка","labResearchDesc":"Подготовьте поисковый вопрос с источниками; глубокое исследование в планах.","labTopic":"Тема","labResearchPrepare":"Подготовить исследовательский промпт","labCodeTitle":"⌘ Начать программирование","labCodeDesc":"Начните структурированный разговор о коде; редактирование репозитория недоступно.","labCodingGoal":"Цель программирования","labCodePrepare":"Подготовить промпт для кода","labPresetTitle":"✳ Библиотека помощников","labPresetDesc":"Сохраните до пяти локальных профилей помощника, указав имя и инструкции выше.","labSavedProfiles":"Сохранённые профили","labChoosePreset":"Выберите профиль","labSavePreset":"Сохранить профиль","labUseSelected":"Применить выбранный","labDeletePreset":"Удалить","labVideoTitle":"▣ Видеостудия","labVideoDesc":"Генерация видео ИИ ещё не подключена. Видео не создано.","labComingLater":"ПОЗЖЕ","labDisclosure":"Это демонстрация, а не платная подписка. Лимиты чата, поиска и изображений не меняются. Оплата и облачная синхронизация отключены.","labPlusPreview":"Демо Plus и Premium","labPremiumPreview":"Демо Premium","labPlanned":"Premium · Планируется"});
+  // Keep reviewed translations separate from AI translations across multiple UI sections.
+  const REVIEWED = {hy:{...STRINGS.hy},ru:{...STRINGS.ru}};
   // Instant core dashboard labels for common languages, before the full async translation.
   const QUICK_KEYS = ["home","newChat","webSearch","images","savedChats","languages","preferences","toolkit","ask","research","art","build","swearMode","modeSwear","overview","quickActionsLabel","searchButton","start","explore","promptPlaceholder"];
   const QUICK_PACKS = {"es":["Inicio","Nueva conversación","Buscar en la web","Crear imágenes","Chats guardados","Idiomas","Preferencias","¿Qué te gustaría hacer?","Pregunta lo que quieras","Explorar","Crear arte","Crear un proyecto","Modo con palabrotas","⚡ Modo con palabrotas","Resumen","Acciones rápidas","Buscar","Empezar a crear","Explorar ideas","Pregúntale a Alenaz…"],"fr":["Accueil","Nouvelle conversation","Recherche web","Créer des images","Conversations enregistrées","Langues","Préférences","Que voulez-vous faire ?","Poser une question","Explorer","Créer une image","Créer un projet","Mode gros mots","⚡ Mode gros mots","Aperçu","Actions rapides","Rechercher","Commencer à créer","Explorer des idées","Demandez à Alenaz…"],"de":["Startseite","Neuer Chat","Websuche","Bilder erstellen","Gespeicherte Chats","Sprachen","Einstellungen","Was möchtest du tun?","Alles fragen","Entdecken","Kunst erstellen","Etwas bauen","Fluchmodus","⚡ Fluchmodus","Übersicht","Schnellaktionen","Suchen","Jetzt loslegen","Ideen entdecken","Frag Alenaz etwas…"],"it":["Home","Nuova conversazione","Ricerca web","Genera immagini","Chat salvate","Lingue","Preferenze","Che cosa vuoi fare?","Chiedi qualsiasi cosa","Esplora","Crea immagini","Crea un progetto","Modalità parolacce","⚡ Modalità parolacce","Panoramica","Azioni rapide","Cerca","Inizia a creare","Esplora idee","Chiedi ad Alenaz…"],"pt":["Início","Nova conversa","Pesquisa na web","Gerar imagens","Conversas salvas","Idiomas","Preferências","O que você quer fazer?","Pergunte qualquer coisa","Explorar","Criar arte","Criar um projeto","Modo palavrões","⚡ Modo palavrões","Visão geral","Ações rápidas","Buscar","Começar a criar","Explorar ideias","Pergunte ao Alenaz…"],"nl":["Start","Nieuw gesprek","Zoeken op internet","Afbeeldingen maken","Opgeslagen chats","Talen","Voorkeuren","Wat wil je doen?","Vraag maar raak","Ontdekken","Kunst maken","Iets bouwen","Vloekmodus","⚡ Vloekmodus","Overzicht","Snelle acties","Zoeken","Begin met maken","Ideeën ontdekken","Vraag Alenaz iets…"],"pl":["Strona główna","Nowa rozmowa","Wyszukiwanie w sieci","Tworzenie obrazów","Zapisane czaty","Języki","Ustawienia","Co chcesz zrobić?","Zapytaj o wszystko","Odkrywaj","Twórz obrazy","Zbuduj coś","Tryb przekleństw","⚡ Tryb przekleństw","Przegląd","Szybkie działania","Szukaj","Zacznij tworzyć","Poznaj pomysły","Zapytaj Alenaz o cokolwiek…"],"uk":["Головна","Новий чат","Пошук в інтернеті","Створення зображень","Збережені чати","Мови","Налаштування","Що хочете зробити?","Запитайте будь-що","Досліджуйте","Створюйте зображення","Створіть проєкт","Режим лайки","⚡ Режим лайки","Огляд","Швидкі дії","Пошук","Почати творити","Переглянути ідеї","Запитайте Alenaz…"],"ka":["მთავარი","ახალი საუბარი","ვებძიება","სურათების შექმნა","შენახული ჩატები","ენები","პარამეტრები","რისი გაკეთება გსურს?","იკითხე რაც გინდა","გამოიკვლიე","შექმენი სურათი","შექმენი პროექტი","გინების რეჟიმი","⚡ გინების რეჟიმი","მიმოხილვა","სწრაფი მოქმედებები","ძიება","შექმნის დაწყება","იდეების ნახვა","ჰკითხე Alenaz-ს…"],"ar":["الرئيسية","محادثة جديدة","البحث على الويب","إنشاء صور","المحادثات المحفوظة","اللغات","التفضيلات","ماذا تريد أن تفعل؟","اسأل عن أي شيء","استكشف","أنشئ صورًا","أنشئ مشروعًا","وضع الألفاظ النابية","⚡ وضع الألفاظ النابية","نظرة عامة","إجراءات سريعة","بحث","ابدأ الإبداع","استكشف الأفكار","اسأل Alenaz أي شيء…"],"zh":["主页","新对话","网页搜索","生成图片","已保存的聊天","语言","偏好设置","你想做什么？","随便问","探索","创作图片","创建项目","脏话模式","⚡ 脏话模式","概览","快捷操作","搜索","开始创作","探索灵感","向 Alenaz 提问…"],"ja":["ホーム","新しい会話","ウェブ検索","画像を生成","保存したチャット","言語","設定","何をしたいですか？","何でも質問","調べる","画像を作る","何かを作る","暴言モード","⚡ 暴言モード","概要","クイック操作","検索","作成を始める","アイデアを探す","Alenaz に質問…"],"ko":["홈","새 대화","웹 검색","이미지 생성","저장된 채팅","언어","설정","무엇을 하고 싶나요?","무엇이든 질문","탐색하기","이미지 만들기","프로젝트 만들기","욕설 모드","⚡ 욕설 모드","개요","빠른 작업","검색","만들기 시작","아이디어 탐색","Alenaz에게 질문…"],"hi":["होम","नई बातचीत","वेब पर खोजें","चित्र बनाएँ","सहेजी गई चैट","भाषाएँ","सेटिंग्स","आप क्या करना चाहेंगे?","कुछ भी पूछें","खोजें","चित्र बनाएँ","प्रोजेक्ट बनाएँ","गाली मोड","⚡ गाली मोड","अवलोकन","त्वरित कार्य","खोजें","बनाना शुरू करें","विचार खोजें","Alenaz से कुछ भी पूछें…"],"el":["Αρχική","Νέα συνομιλία","Αναζήτηση στον ιστό","Δημιουργία εικόνων","Αποθηκευμένες συνομιλίες","Γλώσσες","Προτιμήσεις","Τι θέλετε να κάνετε;","Ρωτήστε οτιδήποτε","Εξερευνήστε","Δημιουργήστε εικόνες","Φτιάξτε ένα έργο","Λειτουργία βρισιών","⚡ Λειτουργία βρισιών","Επισκόπηση","Γρήγορες ενέργειες","Αναζήτηση","Ξεκινήστε να δημιουργείτε","Εξερευνήστε ιδέες","Ρωτήστε το Alenaz…"]};
@@ -513,10 +515,10 @@
     const intro = $("langScreenDescription");
     if(intro) intro.textContent = ui("languageSub");
   }
-  const CACHE_PREFIX = "alenaz_dashboard_locale_v4_";
+  const CACHE_PREFIX = "alenaz_dashboard_locale_v5_";
   const I18N_EXCEPTIONS = new Set(["en"]);
-  let translationRequest = 0;
-  let translationController = null;
+  const sectionRequests = new Map();
+  const sectionControllers = new Map();
   function translationStatus(kind) {
     const box = $("languageTranslationStatus");
     const message = $("languageTranslationMessage");
@@ -528,18 +530,18 @@
     if (retry) retry.textContent = ui("languagesRetry");
     if (retry) retry.classList.toggle("hidden",kind !== "error");
   }
-  function readTranslationCache(language) {
+  function readTranslationCache(language,section) {
     try {
-      const raw = localStorage.getItem(CACHE_PREFIX + encodeURIComponent(language));
+      const raw = localStorage.getItem(CACHE_PREFIX + encodeURIComponent(language+":"+section));
       const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && parsed.version === 4 && parsed.translations && typeof parsed.translations === "object"
+      return parsed && parsed.version === 5 && parsed.translations && typeof parsed.translations === "object"
         ? parsed.translations : null;
     } catch (_) { return null; }
   }
-  function saveTranslationCache(language,translations) {
+  function saveTranslationCache(language,section,translations) {
     try {
-      localStorage.setItem(CACHE_PREFIX + encodeURIComponent(language),
-        JSON.stringify({version:4,translations}));
+      localStorage.setItem(CACHE_PREFIX + encodeURIComponent(language+":"+section),
+        JSON.stringify({version:5,translations}));
     } catch (_) { /* Browser storage is optional; the translation still works. */ }
   }
   function applyRemoteTranslations(language,values) {
@@ -552,9 +554,9 @@
         translated[key] = value;
       }
     });
-    if (Object.keys(translated).length < 50) return false;
+    if (Object.keys(translated).length < 10) return false;
     // Existing reviewed translations for Armenian/Russian take precedence.
-    const reviewed = (language==="hy" || language==="ru") ? (STRINGS[language] || {}) : {};
+    const reviewed = REVIEWED[language] || {};
     STRINGS[language] = Object.assign({},source,STRINGS[language] || {},translated,reviewed);
     if (settings.language === language) {
       updateLanguageUI();
@@ -563,43 +565,47 @@
     return true;
   }
   const remoteLoaded = new Set();
-  async function ensureDashboardTranslation(language,force=false) {
-    translationRequest++;
-    const generation = translationRequest;
-    if (translationController) translationController.abort();
-    translationController = null;
-    if (I18N_EXCEPTIONS.has(language)) { translationStatus(null); return; }
-    if (!force && remoteLoaded.has(language)) {
-      if (settings.language === language) translationStatus(null);
+  async function ensureDashboardTranslation(language,force=false,section="core") {
+    if(!["core","prompts","lab"].includes(section))return;
+    const requestKey=language+":"+section;
+    const generation=(sectionRequests.get(requestKey)||0)+1;
+    sectionRequests.set(requestKey,generation);
+    sectionControllers.get(requestKey)?.abort();
+    sectionControllers.delete(requestKey);
+    if (I18N_EXCEPTIONS.has(language)) {
+      if(section==="core")translationStatus(null);
       return;
     }
-    const cached = !force ? readTranslationCache(language) : null;
+    if (!force && remoteLoaded.has(requestKey)) {
+      if(section==="core" && settings.language===language)translationStatus(null);
+      return;
+    }
+    const cached = !force ? readTranslationCache(language,section) : null;
     if (cached && applyRemoteTranslations(language,cached)) {
-      remoteLoaded.add(language);
-      if (settings.language === language) translationStatus(null);
+      remoteLoaded.add(requestKey);
+      if(section==="core" && settings.language===language)translationStatus(null);
       return;
     }
-    if (settings.language === language) translationStatus("loading");
-    translationController = new AbortController();
-    try {
-      const response = await fetch("/api/ui_translations",{
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({language}),
-        signal:translationController.signal
+    if(section==="core" && settings.language===language) translationStatus("loading");
+    const controller=new AbortController();
+    sectionControllers.set(requestKey,controller);
+    try{
+      const response=await fetch("/api/ui_translations",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({language,section}),signal:controller.signal
       });
-      if (!response.ok) throw new Error("Translation request failed");
-      const data = await response.json();
-      if (data.language !== language || !applyRemoteTranslations(language,data.translations))
+      if(!response.ok)throw new Error("Translation request failed");
+      const data=await response.json();
+      if(data.language!==language || data.section!==section || !applyRemoteTranslations(language,data.translations))
         throw new Error("Incomplete translation");
-      saveTranslationCache(language,data.translations);
-      remoteLoaded.add(language);
-      if (generation === translationRequest && settings.language === language) translationStatus(null);
-    } catch (error) {
-      if (generation === translationRequest && settings.language === language && error.name !== "AbortError")
-        translationStatus("error");
-    } finally {
-      if (generation === translationRequest) translationController = null;
+      saveTranslationCache(language,section,data.translations);
+      remoteLoaded.add(requestKey);
+      if(section==="core" && settings.language===language)translationStatus(null);
+    }catch(error){
+      if(section==="core" && sectionRequests.get(requestKey)===generation && settings.language===language
+          && error.name!=="AbortError")translationStatus("error");
+    }finally{
+      if(sectionControllers.get(requestKey)===controller)sectionControllers.delete(requestKey);
     }
   }
   $("retryLanguageTranslation")?.addEventListener("click",()=>ensureDashboardTranslation(settings.language,true));
@@ -708,6 +714,7 @@
   ensureDashboardTranslation(settings.language);
   window.AlenazLanguages = {catalogSize:CODES.length,get:()=>settings.language,choose:chooseLanguage,
     open:openModal,display:labelFor,translate:ui,
+    ensureSection:section=>ensureDashboardTranslation(settings.language,false,section),
     speechLocale:()=>{
       if(settings.language==="hy")return "hy-AM";
       if(settings.language==="ru")return "ru-RU";
