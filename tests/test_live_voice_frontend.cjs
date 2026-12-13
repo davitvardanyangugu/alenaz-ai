@@ -1,0 +1,100 @@
+/** Mocked WebRTC behavior: no microphone, network, or paid API calls. */
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const path=require("node:path");
+const code=fs.readFileSync(path.join(__dirname,"../static/live-voice.js"),"utf8");
+
+class Element {
+  constructor(id){
+    this.id=id;this.listeners={};this.attributes={};this.textContent="";this.title="";
+    this.classList={
+      values:new Set(["hidden"]),
+      add(k){this.values.add(k)},remove(k){this.values.delete(k)},
+      contains(k){return this.values.has(k)},
+      toggle(k,enabled){if(enabled)this.add(k);else this.remove(k);}
+    };
+    this.pause=()=>{};
+  }
+  addEventListener(k,fn){(this.listeners[k]||=[]).push(fn)}
+  click(){for(const fn of this.listeners.click||[])fn({target:this})}
+  setAttribute(k,v){this.attributes[k]=v}
+}
+function setup(){
+  const elements=new Map(),tracks=[{enabled:true,stopped:false,stop(){this.stopped=true;}}],events={};
+  const get=id=>elements.get(id)||(elements.set(id,new Element(id)),elements.get(id));
+  const requests=[];
+  let peer=null;
+  class Channel{
+    constructor(){this.listeners={}}
+    addEventListener(name,fn){(this.listeners[name]||=[]).push(fn)}
+    close(){for(const fn of this.listeners.close||[])fn();}
+  }
+  class Peer{
+    constructor(){peer=this;this.iceGatheringState="complete";this.connectionState="new";this.channel=new Channel();this.closed=false}
+    addTrack(){}
+    createDataChannel(){return this.channel}
+    async createOffer(){return {type:"offer",sdp:"mock-sdp-offer"}}
+    async setLocalDescription(desc){this.localDescription=desc}
+    async setRemoteDescription(desc){this.remoteDescription=desc}
+    close(){this.closed=true}
+    addEventListener(){}
+    removeEventListener(){}
+  }
+  const context=vm.createContext({
+    document:{getElementById:get},
+    window:{
+      RTCPeerConnection:Peer,
+      AlenazVoice:{selected:()=>"marin",stopSpeech(){},isRecording:()=>false},
+      addEventListener:(k,fn)=>(events[k]||=[]).push(fn)
+    },
+    navigator:{mediaDevices:{getUserMedia:async()=>({
+      getTracks:()=>tracks,getAudioTracks:()=>tracks
+    })}},
+    RTCPeerConnection:Peer,
+    MediaStream:class{},
+    AbortController,clearTimeout,setTimeout,
+    fetch:async(url,options)=>{
+      requests.push({url,options});
+      if(url==="/api/voice/realtime_session")return {
+        ok:true,json:async()=>({client_secret:"ek_mock_123",max_seconds:240})
+      };
+      if(url==="https://api.openai.com/v1/realtime/calls")return {
+        ok:true,text:async()=>"mock-sdp-answer"
+      };
+      throw Error("Unexpected fetch");
+    },
+  });
+  vm.runInContext(code,context);
+  return {context,get,events,tracks,requests,peer:()=>peer};
+}
+const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+test("live call obtains short-lived token, connects WebRTC, mutes and releases microphone",async()=>{
+  const x=setup();
+  x.get("liveVoiceButton").click();
+  await tick();await tick();await tick();
+  assert.equal(x.requests.length,2);
+  assert.equal(x.requests[0].url,"/api/voice/realtime_session");
+  assert.deepEqual(JSON.parse(x.requests[0].options.body),{mode:"auto",voice:"marin"});
+  assert.equal(x.requests[1].url,"https://api.openai.com/v1/realtime/calls");
+  assert.equal(x.requests[1].options.headers.Authorization,"Bearer ek_mock_123");
+  assert.equal(x.peer().remoteDescription.sdp,"mock-sdp-answer");
+  assert.equal(x.get("liveVoiceButton").attributes["aria-pressed"],"true");
+  x.get("muteLiveVoice").click();
+  assert.equal(x.tracks[0].enabled,false);
+  x.get("muteLiveVoice").click();
+  assert.equal(x.tracks[0].enabled,true);
+  x.get("endLiveVoice").click();
+  assert.equal(x.peer().closed,true);
+  assert.equal(x.tracks[0].stopped,true);
+  assert.equal(x.get("liveVoiceButton").attributes["aria-pressed"],"false");
+});
+test("chat navigation ends an open live call",async()=>{
+  const x=setup();
+  x.get("liveVoiceButton").click();
+  await tick();await tick();await tick();
+  for(const listener of x.events["alenaz:before-chat-switch"]||[])listener({});
+  assert.equal(x.tracks[0].stopped,true);
+  assert.equal(x.peer().closed,true);
+});
