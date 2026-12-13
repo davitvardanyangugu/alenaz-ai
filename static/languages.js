@@ -446,6 +446,13 @@
       if(key === "profileName") continue;
       setText(selector,key);
     }
+    // Headings with a separately styled punctuation mark retain their layout.
+    document.querySelectorAll?.("[data-alenaz-i18n-leading]").forEach(node=>{
+      const key=node.getAttribute("data-alenaz-i18n-leading");
+      if(!key || !Object.prototype.hasOwnProperty.call(STRINGS.en,key))return;
+      const textNode=Array.from(node.childNodes).find(child=>child.nodeType===3);
+      if(textNode)textNode.textContent=ui(key).replace(/[.!։。]+$/u,"");
+    });
     // Text, accessibility names, hints and placeholders all follow the chosen language.
     [["data-alenaz-i18n-title","title"],["data-alenaz-i18n-aria","aria-label"],
      ["data-alenaz-i18n-placeholder","placeholder"]].forEach(([attr,target])=>{
