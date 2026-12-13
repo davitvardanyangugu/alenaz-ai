@@ -13,9 +13,9 @@ let peer=null,media=null,channel=null,abort=null,expiryTimer=null;
 let ticker=null,connectionTimer=null,active=false,connecting=false,muted=false;
 let generation=0,started=0,assistantText="";
 const t=key=>window.AlenazLanguages?.translate?.(key)||key;
-let currentStatusKey="liveConnecting",captionKey=null;
+let currentStatusKey="liveConnecting",captionKey=null,lastSpeaker=null,lastSpokenText="";
 function status(key){currentStatusKey=key;if(statusLabel)statusLabel.textContent=t(key);}
-function captionStatus(key){captionKey=key;if(caption)caption.textContent=t(key);}
+function captionStatus(key){captionKey=key;lastSpeaker=null;lastSpokenText="";if(caption)caption.textContent=t(key);}
 function setControl(el,key){
   if(!el)return;
   const child=el.querySelector?.(".gui-button-label");
@@ -25,6 +25,7 @@ function setControl(el,key){
 function refreshLanguage(){
   status(currentStatusKey);
   if(captionKey)captionStatus(captionKey);
+  else if(lastSpeaker)display(lastSpeaker,lastSpokenText);
   if(openButton){openButton.title=t(active||connecting?"guiCallOpen":"guiStartCall");openButton.setAttribute("aria-label",openButton.title);}
   setControl(muteButton,muted?"guiUnmute":"guiMute");
   setControl(closeButton,"guiEndCall");setControl(retryButton,"guiRetryCall");setControl(speakerButton,"guiSpeaker");
@@ -39,7 +40,7 @@ const formatTime=seconds=>{
 function display(speaker,text){
   if(!caption)return;
   const value=String(text||"").trim().slice(0,600);
-  if(value){captionKey=null;caption.textContent=t(speaker)+": "+value;}
+  if(value){captionKey=null;lastSpeaker=speaker;lastSpokenText=value;caption.textContent=t(speaker)+": "+value;}
 }
 function timeDisplay(seconds=0){
   if(timerLabel)timerLabel.textContent=formatTime(seconds)+" / "+formatTime(DEFAULT_SECONDS);
