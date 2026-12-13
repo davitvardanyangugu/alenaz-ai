@@ -64,3 +64,25 @@ body.light #liveVoiceButton.alenaz-gui-button{background:linear-gradient(145deg,
  .alenaz-gui-button{transition:none!important}
  #voiceButton.alenaz-gui-button .gui-record-dot{animation:none!important}
 }
+
+/* Consistent branded interaction styling throughout dialogs and the library. */
+:is(.primary-button,.account-save,.sub-primary,.library-empty-cta,.library-modal-actions #libraryModalConfirm){
+  border-radius:14px;border:1px solid rgba(214,194,255,.55);
+  background:linear-gradient(138deg,#8e70ed,#6749d0);
+  color:#fff;box-shadow:0 7px 21px rgba(91,65,188,.2),inset 0 1px 0 rgba(255,255,255,.14);
+  transition:transform .17s ease,box-shadow .17s ease;
+}
+:is(.primary-button,.account-save,.sub-primary,.library-empty-cta,.library-modal-actions #libraryModalConfirm):active:not(:disabled){
+  transform:translateY(1px) scale(.985);
+}
+:is(.secondary-button,.sub-secondary,.library-modal-actions #libraryModalCancel){
+  border-radius:14px;border:1px solid var(--stroke);
+  background:linear-gradient(145deg,var(--surface-2),var(--surface));
+  color:var(--text);
+}
+:is(.language-option,.library-action,.sidebar-action,.icon-button,.command-trigger):focus-visible{
+  outline:3px solid #a993ee;outline-offset:3px;
+}
+:is(.language-option,.library-action,.sidebar-action,.icon-button,.command-trigger):active:not(:disabled){
+  transform:scale(.985);
+}
