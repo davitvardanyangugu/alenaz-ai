@@ -36,7 +36,8 @@ function setup({failToken=false}={}){
       liveConnected:"Կապը հաստատված է։ Խոսիր քո լեզվով։",liveListening:"Լսում եմ…",liveThinking:"Մտածում եմ…"}
   };
   class Channel{
-    constructor(){this.listeners={}}
+    constructor(){this.listeners={};this.readyState="open";this.sent=[]}
+    send(value){this.sent.push(JSON.parse(value))}
     addEventListener(name,fn){(this.listeners[name]||=[]).push(fn)}
     close(){for(const fn of this.listeners.close||[])fn();}
   }
@@ -68,7 +69,7 @@ function setup({failToken=false}={}){
     fetch:async(url,options)=>{
       requests.push({url,options});
       if(url==="/api/voice/realtime_session")return {
-        ok:!failToken,json:async()=>failToken?({error:"Unable to start live voice."}):({client_secret:"ek_mock_123",max_seconds:600})
+        ok:!failToken,json:async()=>failToken?({error:"Unable to start live voice."}):({client_secret:"ek_mock_123",provider_max_seconds:3600})
       };
       if(url==="https://api.openai.com/v1/realtime/calls")return {
         ok:true,text:async()=>"mock-sdp-answer"
@@ -92,7 +93,8 @@ test("live call obtains short-lived token, connects WebRTC, mutes and releases m
   assert.equal(x.requests[1].url,"https://api.openai.com/v1/realtime/calls");
   assert.equal(x.requests[1].options.headers.Authorization,"Bearer ek_mock_123");
   assert.equal(x.peer().remoteDescription.sdp,"mock-sdp-answer");
-  assert.equal(x.get("liveVoiceTimer").textContent,"00:00 / 10:00");
+  assert.equal(x.get("liveVoiceTimer").textContent,"00:00");
+  assert.doesNotMatch(code,/expiryTimer|DEFAULT_SECONDS/);
   assert.equal(x.get("liveVoiceButton").attributes["aria-pressed"],"true");
   x.get("muteLiveVoice").click();
   assert.equal(x.tracks[0].enabled,false);
@@ -159,5 +161,39 @@ test("iPhone audio interruption offers a manual speaker recovery control",async(
   x.get("enableLiveAudio").click();
   await tick();
   assert.equal(x.get("enableLiveAudio").classList.contains("hidden"),true);
+  x.get("endLiveVoice").click();
+});
+
+test("token-truncated speech automatically continues once and never loops endlessly",async()=>{
+  const x=setup();
+  x.get("liveVoiceButton").click();
+  await tick();await tick();await tick();
+  const message=event=>x.peer().channel.listeners.message[0]({data:JSON.stringify(event)});
+  const incomplete={type:"response.done",response:{
+    status:"incomplete",status_details:{reason:"max_output_tokens"}
+  }};
+  message(incomplete);
+  assert.equal(x.peer().channel.sent.length,1);
+  assert.equal(x.peer().channel.sent[0].type,"response.create");
+  assert.deepEqual(x.peer().channel.sent[0].response.output_modalities,["audio"]);
+  assert.match(x.peer().channel.sent[0].response.instructions,/Continue.*unfinished answer/);
+  message(incomplete);
+  assert.equal(x.peer().channel.sent.length,1);
+  message({type:"response.done",response:{status:"completed"}});
+  assert.notEqual(x.get("liveVoiceState").textContent,"liveContinuing");
+  x.get("endLiveVoice").click();
+});
+test("a new question resets the one-time auto-continuation counter",async()=>{
+  const x=setup();
+  x.get("liveVoiceButton").click();
+  await tick();await tick();await tick();
+  const message=event=>x.peer().channel.listeners.message[0]({data:JSON.stringify(event)});
+  const incomplete={type:"response.done",response:{
+    status:"incomplete",status_details:{reason:"max_output_tokens"}
+  }};
+  message(incomplete);
+  message({type:"input_audio_buffer.speech_started"});
+  message(incomplete);
+  assert.equal(x.peer().channel.sent.length,2);
   x.get("endLiveVoice").click();
 });
