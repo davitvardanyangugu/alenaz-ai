@@ -66,6 +66,39 @@ class VoiceLiveTests(unittest.TestCase):
         self.assertIn("Strong Swearing mode",body["session"]["instructions"])
         self.assertNotIn("sk-server-secret",json.dumps(body))
 
+    def test_smart_voice_selects_full_realtime_model_by_explicit_request(self):
+        cases = [
+            ("balanced", server.REALTIME_MODEL),
+            ("smart", server.REALTIME_SMART_MODEL),
+        ]
+        for quality, expected in cases:
+            server.usage.clear()
+            with self.subTest(quality=quality), \
+                 patch.object(server, "get_api_key", return_value="sk-test"), \
+                 patch.object(server, "urlopen", return_value=FakeSecretResponse()) as opened:
+                response = self.browser.post("/api/voice/realtime_session", json={
+                    "voice": "marin", "mode": "auto", "quality": quality
+                })
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json["quality"],quality)
+            self.assertEqual(response.json["model"], expected)
+            provider_request = json.loads(opened.call_args.args[0].data)
+            self.assertEqual(provider_request["session"]["model"], expected)
+            prompt=provider_request["session"]["instructions"]
+            self.assertIn("Do not invent historical dates", prompt)
+            self.assertIn("there is no live web research tool connected", prompt)
+            self.assertIn("reconsider it", prompt)
+
+    def test_invalid_realtime_voice_quality_fails_before_issuing_token(self):
+        for quality in ("ultra", "", [], None, True, {"x": 1}):
+            with self.subTest(quality=repr(quality)):
+                with patch.object(server, "get_api_key", side_effect=AssertionError("Must not contact provider")):
+                    reply=self.browser.post("/api/voice/realtime_session",json={
+                        "voice":"marin", "mode":"auto", "quality":quality
+                    })
+                self.assertEqual(reply.status_code,400)
+        self.assertFalse(server.usage)
+
     def test_realtime_remains_abuse_protected_but_not_beta_two_calls(self):
         self.assertGreaterEqual(server.REALTIME_HOURLY_LIMIT,12)
         self.assertLessEqual(server.REALTIME_HOURLY_LIMIT,30)
