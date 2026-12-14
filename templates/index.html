@@ -210,6 +210,14 @@
         </select>
         <small data-alenaz-i18n="voiceAiHelp">AI voice works in supported languages. New audio has hourly limits; recently cached clips replay without new generation. Recordings and messages are processed by the AI provider.</small>
       </label>
+      <label class="setting-field alenaz-ai-voice-field">
+        <span data-alenaz-i18n="voiceQualityLabel">Live call intelligence</span>
+        <select id="liveVoiceQuality" aria-label="Live call intelligence" data-alenaz-i18n-aria="voiceQualityLabel">
+          <option value="balanced" data-alenaz-i18n="voiceQualityBalanced">Balanced — faster, lower API cost</option>
+          <option value="smart" data-alenaz-i18n="voiceQualitySmart">Smart — stronger AI, higher API cost</option>
+        </select>
+        <small data-alenaz-i18n="voiceQualityHelp">Smart uses the full Realtime model and substantially more API credits than Balanced. Select before starting a call. It may improve reasoning, but facts still need checking and live web search is unavailable.</small>
+      </label>
       <label class="setting-field alenaz-ai-voice-field alenaz-armenian-variant-field">
         <span data-alenaz-i18n="armVariantLabel">Armenian voice pronunciation</span>
         <select id="armenianVoiceVariant" aria-label="Armenian voice pronunciation" data-alenaz-i18n-aria="armVariantLabel">
@@ -393,8 +401,8 @@
 
   <script src="{{ url_for('static', filename='app.js') }}?v=chat-first-v1"></script>
   <script src="{{ url_for('static', filename='voice-ai.js') }}?v=armenian-voice-v5" defer></script>
-  <script src="{{ url_for('static', filename='live-voice.js') }}?v=longvoice-v5" defer></script>
-  <script src="{{ url_for('static', filename='languages.js') }}?v=longvoice-v8"></script>
+  <script src="{{ url_for('static', filename='live-voice.js') }}?v=smartervoice-v6" defer></script>
+  <script src="{{ url_for('static', filename='languages.js') }}?v=smartervoice-v9"></script>
   <script src="{{ url_for('static', filename='studio.js') }}?v=studio-v4" defer></script>
   <script src="{{ url_for('static', filename='chat-first.js') }}?v=chat-first-v1" defer></script>
   <script src="{{ url_for('static', filename='library.js') }}?v=library-i18n-v2" defer></script>
