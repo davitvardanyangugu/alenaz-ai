@@ -378,6 +378,9 @@
   Object.assign(STRINGS.en,{"voiceQualityLabel":"Live call intelligence","voiceQualityBalanced":"Balanced — faster, lower API cost","voiceQualitySmart":"Smart — stronger AI, higher API cost","voiceQualityHelp":"Smart uses the full Realtime model at substantially higher API cost than Balanced. Choose before starting a call. It may improve reasoning, but facts still need checking, and live web search is unavailable."});
   Object.assign(STRINGS.hy,{"voiceQualityLabel":"Ձայնային զանգի խելացիություն","voiceQualityBalanced":"Հավասարակշռված — արագ, ավելի էժան","voiceQualitySmart":"Խելացի — ավելի ուժեղ AI, ավելի բարձր արժեք","voiceQualityHelp":"«Խելացի» տարբերակն օգտագործում է ամբողջական Realtime մոդելը և զգալիորեն ավելի շատ API միջոցներ է ծախսում։ Ընտրիր մինչև զանգելը։ Պատասխանները կարող են ավելի լավը լինել, բայց փաստերը պետք է ստուգել․ ուղիղ վեբ որոնում չկա։"});
   Object.assign(STRINGS.ru,{"voiceQualityLabel":"Интеллект голосового звонка","voiceQualityBalanced":"Сбалансированный — быстрее и дешевле","voiceQualitySmart":"Умный — более мощный ИИ, дороже","voiceQualityHelp":"Умный режим использует полную модель Realtime и существенно дороже сбалансированного. Выберите его до звонка. Ответы могут стать лучше, но факты стоит проверять: поиск в интернете во время звонка недоступен."});
+  Object.assign(STRINGS.en,{liveSmartUnavailable:"Smart Voice is not available on this API account right now. Open Preferences and choose Balanced for the next call."});
+  Object.assign(STRINGS.hy,{liveSmartUnavailable:"«Խելացի ձայնը» այս API հաշվին այժմ հասանելի չէ։ Բացիր կարգավորումները և հաջորդ զանգի համար ընտրիր «Հավասարակշռված»։"});
+  Object.assign(STRINGS.ru,{liveSmartUnavailable:"Умный голос сейчас недоступен для этого API-аккаунта. Откройте настройки и выберите «Сбалансированный» для следующего звонка."});
   // Keep reviewed translations separate from AI translations across multiple UI sections.
   const REVIEWED = {hy:{...STRINGS.hy},ru:{...STRINGS.ru}};
   // Instant core dashboard labels for common languages, before the full async translation.
@@ -530,7 +533,7 @@
     const intro = $("langScreenDescription");
     if(intro) intro.textContent = ui("languageSub");
   }
-  const CACHE_PREFIX = "alenaz_dashboard_locale_v9_";
+  const CACHE_PREFIX = "alenaz_dashboard_locale_v10_";
   const I18N_EXCEPTIONS = new Set(["en"]);
   const sectionRequests = new Map();
   const sectionControllers = new Map();
@@ -549,14 +552,14 @@
     try {
       const raw = localStorage.getItem(CACHE_PREFIX + encodeURIComponent(language+":"+section));
       const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && parsed.version === 9 && parsed.translations && typeof parsed.translations === "object"
+      return parsed && parsed.version === 10 && parsed.translations && typeof parsed.translations === "object"
         ? parsed.translations : null;
     } catch (_) { return null; }
   }
   function saveTranslationCache(language,section,translations) {
     try {
       localStorage.setItem(CACHE_PREFIX + encodeURIComponent(language+":"+section),
-        JSON.stringify({version:9,translations}));
+        JSON.stringify({version:10,translations}));
     } catch (_) { /* Browser storage is optional; the translation still works. */ }
   }
   function applyRemoteTranslations(language,values) {
