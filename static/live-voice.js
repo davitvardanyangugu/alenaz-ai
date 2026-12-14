@@ -214,7 +214,8 @@ async function start(){
         mode:$("modeSelect")?.value||"auto",
         voice:window.AlenazVoice?.selected?.()||"marin",
         armenian_variant:window.AlenazVoice?.armenianVariant?.()||"auto",
-        quality:voiceQuality
+        quality:voiceQuality,
+        language:window.AlenazLanguages?.get?.()||"en"
       })
     },15000);
     const response=await session.json().catch(()=>({}));
