@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   const el = id => document.getElementById(id);
+  const t = (key,fallback) => window.AlenazLanguages?.translate?.(key) || fallback;
   const FOLDERS_KEY = "alenaz_folders_v1";
   const LIBRARY_VERSION = 2;
   const readFolders = () => {
@@ -26,15 +27,15 @@
     if (text !== undefined) node.textContent = String(text);
     return node;
   };
-  const countText = n => n === 1 ? "1 chat" : n + " chats";
-  const messageText = n => n === 1 ? "1 message" : n + " messages";
+  const countText = n => n+" "+t(n===1?"libChatOne":"libChatMany",n===1?"chat":"chats");
+  const messageText = n => n+" "+t(n===1?"libMessageOne":"libMessageMany",n===1?"message":"messages");
   const newId = () => (typeof uid === "function" ? uid() : Date.now().toString(36) + Math.random().toString(36).slice(2));
   const byId = id => conversations.find(c => c.id === id);
-  const folderName = id => folders.find(f => f.id === id)?.name || "Unfiled";
+  const folderName = id => folders.find(f => f.id === id)?.name || t("libUnfiled","Unfiled");
   const sorted = list => list.slice().sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned) || (b.updated || 0)-(a.updated || 0));
   const formatDate = timestamp => {
     const date = new Date(timestamp || Date.now());
-    return isNaN(date.getTime()) ? "Unknown date" : date.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+    return isNaN(date.getTime()) ? t("libUnknownDate","Unknown date") : date.toLocaleDateString(settings.language?.startsWith("custom:")?undefined:settings.language,{month:"short",day:"numeric",year:"numeric"});
   };
   const saveFolders = () => {
     try {localStorage.setItem(FOLDERS_KEY,JSON.stringify(folders));}
@@ -51,7 +52,7 @@
     library.classList.add("hidden");
     main?.classList.remove("library-mode");
     el("savedChatsNav")?.classList.remove("nav-active");
-    if(el("viewTitle")) el("viewTitle").textContent = el("welcome")?.classList.contains("hidden") ? "Conversation" : "Overview";
+    if(el("viewTitle")) el("viewTitle").textContent = el("welcome")?.classList.contains("hidden") ? t("libConvoTitle","Conversation") : t("libOverview","Overview");
   };
   const open = () => {
     if(!library) return;
@@ -59,7 +60,7 @@
     main?.classList.add("library-mode");
     el("savedChatsNav")?.classList.add("nav-active");
     el("homeNav")?.classList.remove("nav-active");
-    if(el("viewTitle"))el("viewTitle").textContent = "Saved chats";
+    if(el("viewTitle"))el("viewTitle").textContent = t("savedChats","Saved chats");
     closeSidebar();
     render();
   };
@@ -69,9 +70,9 @@
     if(!rail||!folderRail)return;
     rail.replaceChildren();folderRail.replaceChildren();
     const standard=[
-      ["all","▤","All conversations",conversations.length],
-      ["pinned","★","Pinned",conversations.filter(c=>c.pinned).length],
-      ["unfiled","◇","Unfiled",conversations.filter(c=>!c.folderId||!folders.some(f=>f.id===c.folderId)).length]
+      ["all","▤",t("libAll","All conversations"),conversations.length],
+      ["pinned","★",t("libPinned","Pinned"),conversations.filter(c=>c.pinned).length],
+      ["unfiled","◇",t("libUnfiled","Unfiled"),conversations.filter(c=>!c.folderId||!folders.some(f=>f.id===c.folderId)).length]
     ];
     standard.forEach(([key,icon,label,count])=>{
       const button=make("button","library-filter"+(filter===key?" active":""),"");
@@ -89,15 +90,15 @@
       mainBtn.append(make("span","library-folder-symbol","▧"),name,make("small","",conversations.filter(c=>c.folderId===folder.id).length));
       mainBtn.addEventListener("click",()=>chooseFilter(folder.id));
       const edit=make("button","library-folder-edit","⋯");
-      edit.type="button";edit.title="Rename folder";edit.setAttribute("aria-label","Rename folder "+folder.name);
+      edit.type="button";edit.title=t("libRenameFolder","Rename folder");edit.setAttribute("aria-label","Rename folder "+folder.name);
       edit.addEventListener("click",()=>folderOptions(folder));
       const remove=make("button","library-folder-remove","×");
-      remove.type="button";remove.title="Delete folder";remove.setAttribute("aria-label","Delete folder "+folder.name);
+      remove.type="button";remove.title=t("libDeleteFolder","Delete folder");remove.setAttribute("aria-label","Delete folder "+folder.name);
       remove.addEventListener("click",()=>removeFolder(folder));
       row.append(mainBtn,edit,remove);folderRail.append(row);
     });
     if(!folders.length){
-      const note=make("p","library-no-folders","Make a folder to group related chats.");
+      const note=make("p","library-no-folders",t("libNoFolders","Make a folder to group related chats."));
       folderRail.append(note);
     }
   }
@@ -118,10 +119,10 @@
     const openButton=make("button","library-card-open");
     openButton.type="button";
     const header=make("span","library-card-meta");
-    if(chat.pinned)header.append(make("span","library-tag pinned","★ PINNED"));
+    if(chat.pinned)header.append(make("span","library-tag pinned",t("libPinnedTag","★ PINNED")));
     header.append(make("span","library-date",formatDate(chat.updated || chat.created)));
-    const heading=make("strong","library-card-title",chat.title || "Untitled conversation");
-    const preview=chat.messages?.find(m=>m?.role==="user"&&typeof m.text==="string"&&m.text.trim())?.text || "Start a conversation with Alenaz.";
+    const heading=make("strong","library-card-title",chat.title || t("libUntitled","Untitled conversation"));
+    const preview=chat.messages?.find(m=>m?.role==="user"&&typeof m.text==="string"&&m.text.trim())?.text || t("libStartChat","Start a conversation with Alenaz.");
     const paragraph=make("span","library-card-preview",preview.replace(/\s+/g," ").slice(0,150));
     const bottom=make("span","library-card-bottom");
     bottom.append(make("span","library-folder-badge","▧ "+folderName(chat.folderId)));
@@ -136,10 +137,10 @@
       return btn;
     };
     actions.append(
-      action(chat.pinned?"★ Unpin":"☆ Pin",chat.pinned?"Unpin conversation":"Pin conversation",()=>{chat.pinned=!chat.pinned;sync();},"pin-action"),
-      action("↳ Move","Move conversation to folder",()=>moveChat(chat)),
-      action("✎ Rename","Rename conversation",()=>renameChat(chat)),
-      action("× Delete","Delete conversation",()=>deleteChat(chat),"delete-action")
+      action(chat.pinned?t("libUnpin","★ Unpin"):t("libPin","☆ Pin"),chat.pinned?t("libUnpinAction","Unpin conversation"):t("libPinAction","Pin conversation"),()=>{chat.pinned=!chat.pinned;sync();},"pin-action"),
+      action(t("libMove","↳ Move"),t("libMoveAction","Move conversation to folder"),()=>moveChat(chat)),
+      action(t("libRename","✎ Rename"),t("libRenameAction","Rename conversation"),()=>renameChat(chat)),
+      action(t("libDelete","× Delete"),t("libDeleteAction","Delete conversation"),()=>deleteChat(chat),"delete-action")
     );
     wrapper.append(openButton,actions);return wrapper;
   }
@@ -151,7 +152,7 @@
     if(el("libraryFolderCount"))el("libraryFolderCount").textContent=folders.length.toLocaleString();
     if(el("savedNavCount"))el("savedNavCount").textContent=conversations.length.toLocaleString();
     drawRail();
-    const headings={all:"All conversations",pinned:"Pinned conversations",unfiled:"Unfiled conversations"};
+    const headings={all:t("libAll","All conversations"),pinned:t("libPinnedChats","Pinned conversations"),unfiled:t("libUnfiledChats","Unfiled conversations")};
     if(el("libraryFilterHeading"))el("libraryFilterHeading").textContent=headings[filter]||folderName(filter);
     const visible=getVisible();
     if(el("libraryResultCount"))el("libraryResultCount").textContent=countText(visible.length);
@@ -160,9 +161,9 @@
     if(!visible.length){
       const empty=make("div","library-empty");
       empty.append(make("div","library-empty-graphic","✳"),
-        make("h3","",query?"No matching conversations":filter==="all"?"Your library is ready":"Nothing here yet"),
-        make("p","",query?"Try another search term or filter.":"Start a chat or move a conversation into this section."));
-      const cta=make("button","library-empty-cta",query?"Clear search":"＋ New conversation");cta.type="button";
+        make("h3","",query?t("libNothingFound","No matching conversations"):filter==="all"?t("libReady","Your library is ready"):t("libNothingYet","Nothing here yet")),
+        make("p","",query?t("libSearchAgain","Try another search term or filter."):t("libStartOrMove","Start a chat or move a conversation into this section.")));
+      const cta=make("button","library-empty-cta",query?t("libClearSearch","Clear search"):t("libNewChat","＋ New conversation"));cta.type="button";
       cta.addEventListener("click",()=>query?(el("librarySearch").value="",query="",render()):(newChat(),close()));
       empty.append(cta);cards.append(empty);return;
     }
@@ -206,7 +207,7 @@
   }
   function createFolder(){
     if(folders.length>=100){alert("Your folder limit is 100.");return;}
-    editDialog({title:"Create a new folder",description:"Group your conversations by subject, project, or anything you like.",confirmLabel:"Create folder",onSubmit:name=>{
+    editDialog({title:t("libCreateFolder","Create a new folder"),description:t("libCreateDesc","Group your conversations by subject, project, or anything you like."),confirmLabel:t("libCreateAction","Create folder"),onSubmit:name=>{
       name=name.slice(0,70);
       if(folders.some(f=>f.name.toLocaleLowerCase()===name.toLocaleLowerCase())){alert("A folder with that name already exists.");return false;}
       const folder={id:newId(),name,created:Date.now()};
@@ -214,7 +215,7 @@
     }});
   }
   function folderOptions(folder){
-    editDialog({title:"Rename folder",description:"Change the name of this collection. Existing chats stay inside.",value:folder.name,onSubmit:value=>{
+    editDialog({title:t("libRenameFolder","Rename folder"),description:t("libRenameDesc","Change the name of this collection. Existing chats stay inside."),value:folder.name,onSubmit:value=>{
       const name=value.slice(0,70);
       if(folders.some(f=>f.id!==folder.id&&f.name.toLowerCase()===name.toLowerCase())){alert("Another folder already has that name.");return false;}
       folder.name=name;saveFolders();render();
@@ -230,13 +231,13 @@
     saveFolders();sync();
   }
   function renameChat(chat){
-    editDialog({title:"Rename conversation",description:"Give this idea a name you'll remember.",value:chat.title||"Untitled conversation",onSubmit:value=>{
+    editDialog({title:t("libRenameAction","Rename conversation"),description:t("libRenameChatDesc","Give this idea a name you'll remember."),value:chat.title||t("libUntitled","Untitled conversation"),onSubmit:value=>{
       chat.title=value.slice(0,70);chat.updated=Date.now();sync();
     }});
   }
   function moveChat(chat){
-    editDialog({title:"Move to a folder",description:"Organize this conversation into a collection.",kind:"select",
-      value:chat.folderId||"",confirmLabel:"Move conversation",
+    editDialog({title:t("libMoveTitle","Move to a folder"),description:t("libMoveDesc","Organize this conversation into a collection."),kind:"select",
+      value:chat.folderId||"",confirmLabel:t("libMoveConfirm","Move conversation"),
       options:[{value:"",label:"◇ Unfiled"},...folders.map(f=>({value:f.id,label:"▧ "+f.name}))],
       onSubmit:id=>{chat.folderId=id||null;sync();}
     });
@@ -367,6 +368,8 @@
     if(account&&!account.classList.contains("hidden")){event.stopPropagation();closeAccount();}
     if(modal&&!modal.classList.contains("hidden")){event.stopPropagation();modal.classList.add("hidden");}
   },true);
+  window.addEventListener("alenaz:language-changed",render);
+  window.addEventListener("alenaz:ui-translated",render);
   window.addEventListener("alenaz:chats-updated",render);
   window.addEventListener("storage",event=>{
     if(event.key===FOLDERS_KEY){folders=readFolders();render();}

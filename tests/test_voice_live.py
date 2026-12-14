@@ -83,6 +83,90 @@ class VoiceLiveTests(unittest.TestCase):
         args=provider.audio.transcriptions.create.call_args.kwargs
         self.assertIn("Do not translate to English",args["prompt"])
 
+
+    def test_western_armenian_transcription_preserves_original_letters(self):
+        from io import BytesIO
+        result=SimpleNamespace(text="Բարեւ, ի՞նչպէս ես")
+        audio=SimpleNamespace(transcriptions=SimpleNamespace(
+            create=MagicMock(return_value=result)
+        ))
+        client=SimpleNamespace(audio=audio)
+        with patch.object(server,"require_client",return_value=(client,None)):
+            response=self.browser.post("/api/voice/transcribe",data={
+                "audio": (BytesIO(b"mock-audio"),"western.m4a","audio/mp4"),
+                "armenian_variant":"western",
+            },content_type="multipart/form-data")
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.json["text"],"Բարեւ, ի՞նչպէս ես")
+        args=audio.transcriptions.create.call_args.kwargs
+        self.assertIn("Western Armenian",args["prompt"])
+
+    def test_western_and_eastern_armenian_live_preferences(self):
+        for variant, term in (("western", "Western Armenian"),
+                              ("eastern", "Eastern Armenian")):
+            with self.subTest(variant=variant):
+                server.usage.clear()
+                with patch.object(server, "get_api_key", return_value="sk-test"), \
+                     patch.object(server, "urlopen", return_value=FakeSecretResponse()) as open_call:
+                    result=self.browser.post("/api/voice/realtime_session",json={
+                        "voice":"marin", "mode":"auto", "armenian_variant":variant,
+                    })
+                self.assertEqual(result.status_code,200)
+                request=json.loads(open_call.call_args.args[0].data)
+                self.assertIn(term,request["session"]["instructions"])
+                self.assertEqual(request["session"]["audio"]["output"]["voice"],"marin")
+                self.assertNotIn("sk-test",result.get_data(as_text=True))
+
+    def test_armenian_voice_variants_are_validated(self):
+        for variant in ("fake", [], True, None, {"anything":"else"}):
+            with self.subTest(variant=str(variant)):
+                live=self.browser.post("/api/voice/realtime_session",json={
+                    "voice":"marin","mode":"auto","armenian_variant":variant
+                })
+                self.assertEqual(live.status_code,400)
+                tts=self.browser.post("/api/voice/speak",json={
+                    "text":"Բարև", "voice":"marin", "armenian_variant":variant
+                })
+                self.assertEqual(tts.status_code,400)
+                chat=self.browser.post("/api/chat_stream",json={
+                    "message":"Բարեւ","voice_auto_language":True,"armenian_variant":variant
+                })
+                self.assertEqual(chat.status_code,400)
+        invalid_audio=self.browser.post("/api/voice/transcribe",data={
+            "armenian_variant":"unexpected",
+        },content_type="multipart/form-data")
+        self.assertEqual(invalid_audio.status_code,400)
+        self.assertFalse(server.usage)
+
+    def test_western_armenian_tts_preserves_spoken_text(self):
+        result=SimpleNamespace(read=lambda: b"safe-mock-mp3")
+        audio=SimpleNamespace(speech=SimpleNamespace(create=MagicMock(return_value=result)))
+        client=SimpleNamespace(audio=audio)
+        with patch.object(server,"require_client",return_value=(client,None)):
+            reply=self.browser.post("/api/voice/speak",json={
+                "text":"Բարեւ, ինչպէ՞ս ես։","voice":"marin",
+                "armenian_variant":"western","speed":1.0
+            })
+        self.assertEqual(reply.status_code,200)
+        self.assertEqual(reply.mimetype,"audio/mpeg")
+        args=audio.speech.create.call_args.kwargs
+        self.assertEqual(args["input"],"Բարեւ, ինչպէ՞ս ես։")
+        self.assertIn("Western Armenian",args["instructions"])
+        self.assertEqual(args["response_format"],"mp3")
+
+    def test_spoken_chat_uses_selected_armenian_variant(self):
+        fake=SimpleNamespace(responses=SimpleNamespace(create=MagicMock(
+            return_value=iter([SimpleNamespace(type="response.output_text.delta", delta="Բարեւ")])
+        )))
+        with patch.object(server,"require_client",return_value=(fake,None)):
+            reply=self.browser.post("/api/chat_stream",json={
+                "message":"Բարեւ","voice_auto_language":True,
+                "armenian_variant":"western"
+            })
+        self.assertEqual(reply.status_code,200)
+        instructions=fake.responses.create.call_args.kwargs["instructions"]
+        self.assertIn("Western Armenian",instructions)
+
     def test_realtime_validation_origin_and_missing_access(self):
         before=self.browser.post("/api/voice/realtime_session",json={
             "voice":"fake","mode":"auto"
