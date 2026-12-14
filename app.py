@@ -72,6 +72,9 @@ STT_MODEL = os.getenv("ALENAZ_STT_MODEL", "gpt-transcribe")
 TTS_HOURLY_LIMIT = int(os.getenv("ALENAZ_TTS_HOURLY_LIMIT", "6"))
 STT_HOURLY_LIMIT = int(os.getenv("ALENAZ_STT_HOURLY_LIMIT", "6"))
 REALTIME_MODEL = os.getenv("ALENAZ_REALTIME_MODEL", "gpt-realtime-2.1-mini")
+# The higher-quality model is opt-in because audio output costs substantially more.
+REALTIME_SMART_MODEL = os.getenv("ALENAZ_REALTIME_SMART_MODEL", "gpt-realtime-2.1")
+REALTIME_QUALITY_OPTIONS = frozenset({"balanced", "smart"})
 # Repeated calls are practical, but this is a public paid API: retain an abuse-only
 # token-issuance rate guard instead of the old 2 sessions/hour beta limit.
 REALTIME_HOURLY_LIMIT = min(max(int(os.getenv("ALENAZ_REALTIME_HOURLY_LIMIT", "12")), 12), 30)
@@ -247,7 +250,10 @@ usage = defaultdict(lambda: {"imastun": deque(), "chat": deque(), "image": deque
 UI_TRANSLATION_SOURCE = json.loads((Path(__file__).resolve().parent / "ui_translation_source.json").read_text(encoding="utf-8"))
 ALL_LANGUAGE_NAMES = json.loads((Path(__file__).resolve().parent / "language_names.json").read_text(encoding="utf-8"))
 UI_TRANSLATION_CACHE = {}
-UI_TRANSLATION_LIMIT = 12
+# Each locale now loads in small, independently cached chunks.
+# Retain a per-IP spending/abuse cap while allowing several languages per hour.
+UI_TRANSLATION_LIMIT = 48
+UI_TRANSLATION_PART_SIZE = {"core": 48, "prompts": 18, "lab": 40}
 
 def ui_translation_source_for(section):
     """Only public fixed copy, grouped so the main dashboard loads quickly."""
@@ -843,25 +849,40 @@ def ui_translations():
     """Translate fixed, public interface copy only; never send chat history or user text."""
     try:
         payload = parse_json_payload()
-        if set(payload) not in ({"language"}, {"language", "section"}):
-            raise ValueError("Only language and a public interface section are accepted.")
+        if set(payload) not in ({"language"}, {"language", "section"}, {"language", "section", "part"}):
+            raise ValueError("Only language, public interface section and part are accepted.")
         section = payload.get("section", "core")
-        if not isinstance(section, str) or section not in {"core", "prompts", "lab"}:
+        if not isinstance(section, str) or section not in UI_TRANSLATION_PART_SIZE:
             raise ValueError("Invalid interface section.")
         code = payload.get("language")
         language = validate_language(payload)
-        source = ui_translation_source_for(section)
+        full_source = ui_translation_source_for(section)
+        keys = list(full_source)
+        part_count = (len(keys) + UI_TRANSLATION_PART_SIZE[section] - 1) // UI_TRANSLATION_PART_SIZE[section]
+        part = payload.get("part")
+        if part is not None and (type(part) is not int or not 0 <= part < part_count):
+            raise ValueError("Invalid interface translation part.")
+        if part is None:
+            # Keep older clients compatible; the new frontend always requests chunks.
+            source = full_source
+        else:
+            first = part * UI_TRANSLATION_PART_SIZE[section]
+            selected = keys[first:first + UI_TRANSLATION_PART_SIZE[section]]
+            source = {key: full_source[key] for key in selected}
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
     # Every selectable language can now request interface translation.
     if code == "en":
-        return jsonify({"language": code, "translations": {}})
+        return jsonify({"language": code, "section": section,
+                        "part": part, "part_count": part_count, "translations": {}})
 
-    cache_key = (code, section)
+    cache_key = (code, section, part)
     cached = UI_TRANSLATION_CACHE.get(cache_key)
     if cached is not None:
-        return jsonify({"language": code, "section": section, "translations": cached})
+        return jsonify({"language": code, "section": section,
+                        "part": part, "part_count": part_count, "complete": True,
+                        "translations": cached})
 
     client, missing = require_client()
     if missing:
@@ -887,7 +908,10 @@ def ui_translations():
                 "for interface controls, not conversational prose."
             ),
             "input": json.dumps(source, ensure_ascii=False, separators=(",", ":")),
-            "max_output_tokens": 10000 if section == "core" else 7500 if section == "prompts" else 4000,
+            # Small JSON batches avoid overlong generation, truncated JSON and
+            # platform function timeouts. Older unchunked clients remain supported.
+            "max_output_tokens": 5500 if part is not None else
+                                 (10000 if section == "core" else 7500 if section == "prompts" else 4000),
         }
         try:
             response = client.responses.create(**request_args)
@@ -915,13 +939,20 @@ def ui_translations():
             and 0 < len(value.strip()) <= 900
             and all(ord(char) >= 32 or char in "\n\t" for char in value)
         }
-        if len(translated) < len(source) * 0.6:
-            raise ValueError("Incomplete interface translation.")
-        # Limit best-effort process-local cache growth.
-        if len(UI_TRANSLATION_CACHE) >= 120:
-            UI_TRANSLATION_CACHE.pop(next(iter(UI_TRANSLATION_CACHE)))
-        UI_TRANSLATION_CACHE[cache_key] = translated
-        return jsonify({"language": code, "section": section, "translations": translated})
+        # Accept useful partial batches instead of discarding translated controls.
+        # Missing keys keep their built-in text; a retry can fill gaps later.
+        if not translated:
+            raise ValueError("Empty interface translation.")
+        complete = len(translated) == len(source)
+        # An incomplete chunk remains useful, but do not cache it as finished:
+        # a later Retry can fill the missing labels.
+        if complete:
+            if len(UI_TRANSLATION_CACHE) >= 120:
+                UI_TRANSLATION_CACHE.pop(next(iter(UI_TRANSLATION_CACHE)))
+            UI_TRANSLATION_CACHE[cache_key] = translated
+        return jsonify({"language": code, "section": section, "part": part,
+                        "part_count": part_count, "complete": complete,
+                        "translations": translated})
     except Exception as exc:
         app.logger.warning("Dashboard translation failed (%s)", type(exc).__name__)
         return jsonify({"error": "Dashboard translation is temporarily unavailable."}), 502
@@ -1116,8 +1147,13 @@ def image():
 def realtime_session():
     try:
         payload = parse_json_payload()
-        if not {"mode", "voice"} <= set(payload) or set(payload) - {"mode", "voice", "armenian_variant"}:
-            raise ValueError("Only voice, tone mode and Armenian variant are accepted.")
+        if not {"mode", "voice"} <= set(payload) or set(payload) - {"mode", "voice", "armenian_variant", "quality", "language"}:
+            raise ValueError("Only voice, tone mode, Armenian variant, voice quality and UI language are accepted.")
+        quality = payload.get("quality", "balanced")
+        if not isinstance(quality, str) or quality not in REALTIME_QUALITY_OPTIONS:
+            raise ValueError("Invalid voice quality selection.")
+        realtime_model = REALTIME_SMART_MODEL if quality == "smart" else REALTIME_MODEL
+        preferred_ui_language = validate_language(payload) if "language" in payload else "English"
         variant = voice_armenian_variant(payload)
         mode = validate_mode(payload)
         voice = payload.get("voice")
@@ -1149,17 +1185,39 @@ def realtime_session():
         "complete ending. Do not abruptly stop in the middle of a sentence or "
         "skip important requested details to keep a 1-3 sentence length. "
         "Speak naturally and give the user time to finish their thought. "
+        "Before replying, identify what the speaker actually asked, including "
+        "their latest corrections and the relevant earlier turns. Answer that "
+        "question directly instead of changing subjects or filling time with "
+        "irrelevant commentary. For factual claims, distinguish known facts from "
+        "guesses. Do not invent historical dates, people, studies, statistics, "
+        "quotes, software capabilities, or events. If you are not sure, say so "
+        "in one clear sentence, and ask a short useful follow-up or explain "
+        "how to verify it. Never pretend that you looked something up online "
+        "during this call: there is no live web research tool connected. "
+        "For maths or logical questions, verify the steps before speaking the "
+        "conclusion. If the user says your answer is wrong, reconsider it "
+        "without defensiveness; correct the mistake and clearly identify what "
+        "changed. Do not repeat filler, randomly improvise, make up narratives "
+        "in non-creative answers, or answer a different question. If speech "
+        "was unclear, confirm the misunderstood words instead of confidently "
+        "responding to something unrelated. "
         "Always respond in the latest spoken language. When producing an audio transcript, "
         "use that language's own writing system (Armenian letters for Armenian, Cyrillic "
         "for Russian, Arabic script for Arabic, etc). NEVER translate or romanize a "
         "speaker's words into English unless they explicitly request translation. "
         + armenian_voice_guidance(variant)
+    ) + (
+        "\n\nThe app's selected interface language is " + preferred_ui_language + ". "
+        "This is a fallback hint for unclear or very short speech. If the speaker "
+        "clearly speaks a different language, always reply in the speaker's "
+        "actual language. Never translate their words merely because the "
+        "interface uses another language."
     )
     configuration = {
         "expires_after": {"anchor": "created_at", "seconds": 30},
         "session": {
             "type": "realtime",
-            "model": REALTIME_MODEL,
+            "model": realtime_model,
             "instructions": instructions,
             "output_modalities": ["audio"],
             # Original 300-token limit routinely cut spoken answers mid-thought.
@@ -1208,7 +1266,8 @@ def realtime_session():
         token = result.get("value")
         if not isinstance(token, str) or not token.startswith("ek_"):
             raise ValueError("Provider returned no ephemeral token.")
-        return jsonify({"client_secret": token, "model": REALTIME_MODEL,
+        return jsonify({"client_secret": token, "model": realtime_model,
+                        "quality": quality,
                         "provider_max_seconds": REALTIME_PROVIDER_MAX_SECONDS})
     except Exception as exc:
         app.logger.warning("Realtime voice session failed (%s)", type(exc).__name__)

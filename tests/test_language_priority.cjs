@@ -30,13 +30,13 @@ class FakeElement {
   click() {(this.listeners.click || []).forEach(fn=>fn({}));}
 }
 
-function setup() {
-  const elements = new Map(), listeners = {}, store = {};
+function setup({fetcher}={}) {
+  const elements = new Map(), listeners = {}, store = {}, cache = new Map();
   const ids = [
     "languageVipList","languageAllList","languageVipSection","languageOtherSection",
     "languageEmpty","languageFoundCount","languageSearch","languageCurrent",
     "languageCurrentChoice","languageButton","languageButtonLabel","languageModal",
-    "languageSettingButton","languageModalClose"
+    "languageSettingButton","languageModalClose","languageTranslationStatus","languageTranslationMessage","retryLanguageTranslation"
   ];
   ids.forEach(id=>elements.set(id,new FakeElement(id)));
   const document = {
@@ -58,12 +58,12 @@ function setup() {
     saveJSON:(key,value)=>{store[key]=JSON.stringify(value);},
     SETTINGS_KEY:"alenaz_settings_v1",
     navigator:{language:"en-US"},
-    localStorage:{getItem:()=>null,setItem(){}},
+    localStorage:{getItem:key=>cache.get(key)||null,setItem:(key,value)=>cache.set(key,String(value))},
     AbortController,
-    fetch:async ()=>({ok:false}),
+    fetch:fetcher || (async ()=>({ok:false})),
     Intl
   }, {filename:"languages.js"});
-  return {elements, window, settings, document, store};
+  return {elements, window, settings, document, store, cache};
 }
 
 test("182 equally styled priority languages, Azerbaijani and Turkish separately",()=>{
@@ -126,4 +126,70 @@ test("Armenian dialect controls are available without remote translation",()=>{
   assert.equal(window.AlenazLanguages.translate("armVariantWestern"),"Արևմտահայերեն (Արեւմտահայերէն)");
   window.AlenazLanguages.choose("ru");
   assert.match(window.AlenazLanguages.translate("armVariantWestern"),/Западноармянский/);
+});
+
+test("chunked translation shows results progressively and caches successful batches",async()=>{
+  const calls=[];
+  const batches=[
+    {home:"Accueil personnalisé"},
+    {voiceTitle:"Parler en direct"},
+    {guiEndCall:"Terminer l'appel"}
+  ];
+  const {window,cache}=setup({fetcher:async(_url,opts)=>{
+    const input=JSON.parse(opts.body);
+    calls.push(input);
+    return {ok:true,json:async()=>({
+      language:input.language,section:input.section,part:input.part,
+      part_count:batches.length,complete:true,translations:batches[input.part]
+    })};
+  }});
+  window.AlenazLanguages.choose("fr");
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(window.AlenazLanguages.translate("home"),"Accueil personnalisé");
+  assert.equal(window.AlenazLanguages.translate("voiceTitle"),"Parler en direct");
+  assert.equal(window.AlenazLanguages.translate("guiEndCall"),"Terminer l'appel");
+  assert.deepEqual(calls.map(c=>c.part),[0,1,2]);
+  assert.ok([...cache.keys()].filter(k=>k.startsWith("alenaz_dashboard_locale_v11_")).length===3);
+  window.AlenazLanguages.choose("en");
+  window.AlenazLanguages.choose("fr");
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.length,3,"completed parts should not be requested again");
+});
+
+test("partial language failures keep successful text and Retry fetches only the missing part",async()=>{
+  const calls=[];
+  let failedOnce=false;
+  const {window,elements}=setup({fetcher:async(_url,opts)=>{
+    const input=JSON.parse(opts.body);
+    calls.push(input);
+    if(input.part===1 && !failedOnce){failedOnce=true;throw Error("temporary failure");}
+    return {ok:true,json:async()=>({
+      language:input.language,section:input.section,part:input.part,
+      part_count:3,complete:true,
+      translations:[{home:"Inicio distinto"},{voiceTitle:"Voz en vivo"},{guiEndCall:"Finalizar llamada"}][input.part]
+    })};
+  }});
+  window.AlenazLanguages.choose("es");
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(window.AlenazLanguages.translate("home"),"Inicio distinto");
+  assert.equal(window.AlenazLanguages.translate("guiEndCall"),"Finalizar llamada");
+  assert.equal(elements.get("languageTranslationStatus").classList.contains("hidden"),false);
+  elements.get("retryLanguageTranslation").click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(window.AlenazLanguages.translate("voiceTitle"),"Voz en vivo");
+  assert.deepEqual(calls.map(c=>c.part),[0,1,2,1]);
+  assert.equal(elements.get("languageTranslationStatus").classList.contains("hidden"),true);
+});
+
+test("Armenian and Russian UI is complete without live translation calls",()=>{
+  let calls=0;
+  const {window}=setup({fetcher:async()=>{calls++;return {ok:false};}});
+  for(const code of ["hy","ru"]){
+    window.AlenazLanguages.choose(code);
+    for(const key of ["languagesLoading","languagesError","recentHeading","template_debug_prompt","voiceQualityLabel"]){
+      assert.notEqual(window.AlenazLanguages.translate(key),key);
+      assert.notEqual(window.AlenazLanguages.translate(key),"");
+    }
+  }
+  assert.equal(calls,0);
 });

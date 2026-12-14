@@ -283,6 +283,73 @@ class AlenazAPITests(unittest.TestCase):
         self.assertEqual(json.loads(options["input"]), server.ui_translation_source_for("core"))
         self.assertEqual(len(server.usage), 1)
 
+    def test_translation_chunks_are_small_complete_and_cached_independently(self):
+        source = server.ui_translation_source_for("core")
+        size = server.UI_TRANSLATION_PART_SIZE["core"]
+        self.assertGreater(len(source), size)
+        selected_keys = list(source)[:size]
+        partial_source = {key: source[key] for key in selected_keys}
+        translated = {key: "FR: " + value for key,value in partial_source.items()}
+        fake = self.fake_client(response=SimpleNamespace(
+            output_text=json.dumps(translated,ensure_ascii=False)
+        ))
+        with patch.object(server,"require_client",return_value=(fake,None)):
+            first=self.client.post("/api/ui_translations",json={
+                "language":"fr","section":"core","part":0
+            })
+            second=self.client.post("/api/ui_translations",json={
+                "language":"fr","section":"core","part":0
+            })
+        self.assertEqual(first.status_code,200)
+        self.assertEqual(first.json["part"],0)
+        self.assertTrue(first.json["complete"])
+        self.assertGreater(first.json["part_count"],1)
+        self.assertEqual(first.json["translations"],translated)
+        self.assertEqual(second.json["translations"],translated)
+        self.assertEqual(fake.responses.create.call_count,1)
+        self.assertEqual(json.loads(fake.responses.create.call_args.kwargs["input"]),
+                         partial_source)
+        self.assertLessEqual(len(partial_source),48)
+
+    def test_incomplete_chunks_remain_visible_and_can_be_retried(self):
+        source = server.ui_translation_source_for("core")
+        first_key = next(iter(source))
+        translated = {first_key:"Traduit"}
+        fake=self.fake_client(response=SimpleNamespace(
+            output_text=json.dumps(translated,ensure_ascii=False)
+        ))
+        with patch.object(server,"require_client",return_value=(fake,None)):
+            first=self.client.post("/api/ui_translations",json={
+                "language":"fr","section":"core","part":0
+            })
+            second=self.client.post("/api/ui_translations",json={
+                "language":"fr","section":"core","part":0
+            })
+        self.assertEqual(first.status_code,200)
+        self.assertFalse(first.json["complete"])
+        self.assertEqual(first.json["translations"],translated)
+        self.assertFalse(second.json["complete"])
+        self.assertEqual(fake.responses.create.call_count,2)
+
+    def test_last_translation_chunk_uses_stable_chunk_size(self):
+        source=server.ui_translation_source_for("core")
+        size=server.UI_TRANSLATION_PART_SIZE["core"]
+        last=(len(source)-1)//size
+        keys=list(source)[last*size:]
+        expected={key:"TR: "+source[key] for key in keys}
+        fake=self.fake_client(response=SimpleNamespace(
+            output_text=json.dumps(expected,ensure_ascii=False)
+        ))
+        with patch.object(server,"require_client",return_value=(fake,None)):
+            result=self.client.post("/api/ui_translations",json={
+                "language":"tr","section":"core","part":last
+            })
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(result.json["part_count"],last+1)
+        self.assertEqual(result.json["translations"],expected)
+        self.assertEqual(json.loads(fake.responses.create.call_args.kwargs["input"]),
+                         {key:source[key] for key in keys})
+
     def test_ui_translation_sections_include_only_public_expected_labels(self):
         core = server.ui_translation_source_for("core")
         prompts = server.ui_translation_source_for("prompts")
@@ -316,6 +383,11 @@ class AlenazAPITests(unittest.TestCase):
             {"language": "fr", "chat_history": "do not upload"},
             {"language": "fr", "section": "private_chat"},
             {"language": "fr", "section": []},
+            {"language": "fr", "section": "core", "part": -1},
+            {"language": "fr", "section": "core", "part": 999},
+            {"language": "fr", "section": "core", "part": True},
+            {"language": "fr", "section": "core", "part": "0"},
+            {"language": "fr", "part": 0},
             {"language": "custom:hello;evil"},
         ]:
             with self.subTest(payload=payload):

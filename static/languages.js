@@ -215,7 +215,7 @@
       languages:"Languages", languageSub:"Choose the language Alenaz speaks with you.", vip:"PRIORITY LANGUAGES", allLanguages:"OTHER LANGUAGES",
       search:"Search languages by name or code…", custom:"Can't find it? Enter another language", customPlaceholder:"e.g. Western Armenian, Hmong, K'iche'",
       useCustom:"Choose language", close:"Close", selected:"Selected", count:"standard language options",
-      languageNote:"Priority only controls menu order; all languages remain selectable. The dashboard offers on-demand translations for prioritized languages and may fall back to English if a translation fails. AI fluency and voice support vary.",
+      languageNote:"All languages remain selectable and can translate the interface. Armenian and Russian labels load instantly; other languages load in small batches and may show English only for unfinished translations. AI and voice quality vary.",
       current:"Current language", newChat:"New conversation", home:"Home", webSearch:"Web search", images:"Image generation",
       command:"Command center", promptLibrary:"Prompt library", savedChats:"Saved chats", account:"Account & sync",
       overview:"Overview", quickActions:"Quick actions", searchButton:"Search", recentChats:"RECENT CHATS",
@@ -240,7 +240,7 @@
       languages:"Լեզուներ", languageSub:"Ընտրիր, թե ինչ լեզվով խոսի քեզ հետ Alenaz-ը։",vip:"ԱՌԱՋՆԱՀԵՐԹ ԼԵԶՈՒՆԵՐ",allLanguages:"ԱՅԼ ԼԵԶՈՒՆԵՐ",
       search:"Որոնել լեզու՝ անունով կամ կոդով…",custom:"Չկա՞ ցանկում։ Մուտքագրիր այլ լեզու",customPlaceholder:"օրինակ՝ Արևմտահայերեն, Hmong",
       useCustom:"Ընտրել լեզուն",close:"Փակել",selected:"Ընտրված է",count:"ստանդարտ լեզու",
-      languageNote:"Առաջնահերթությունը միայն փոխում է լեզուների դասավորությունը։ Բոլոր լեզուները հասանելի են։ Առաջնահերթ լեզուների համար գլխավոր էջը կարող է թարգմանվել, բայց սխալի դեպքում կմնա անգլերեն։ AI-ի պատասխանների և ձայնային հնարավորությունների որակը կարող է տարբերվել։",
+      languageNote:"Բոլոր լեզուները հասանելի են և կարող են թարգմանել վահանակը։ Հայերենն ու ռուսերենը բեռնվում են ակնթարթորեն, մյուս լեզուներն աստիճանաբար՝ փոքր բաժիններով։ Սխալի դեպքում միայն չթարգմանված հատվածները կմնան անգլերեն։ AI-ի պատասխանների ու ձայնի որակը կարող է տարբեր լինել։",
       current:"Ընտրված լեզու",newChat:"Նոր զրույց",home:"Գլխավոր",webSearch:"Որոնում համացանցում",images:"Նկարների ստեղծում",
       command:"Հրամանների կենտրոն",promptLibrary:"Հուշումների գրադարան",savedChats:"Պահված զրույցներ",account:"Հաշիվ և համաժամեցում",
       overview:"Գլխավոր",quickActions:"Արագ գործողություններ",searchButton:"Որոնել",recentChats:"ՎԵՐՋԻՆ ԶՐՈՒՅՑՆԵՐ",
@@ -265,7 +265,7 @@
       languages:"Языки",languageSub:"Выбери язык, на котором Alenaz будет общаться с тобой.",vip:"ПРИОРИТЕТНЫЕ ЯЗЫКИ",allLanguages:"ДРУГИЕ ЯЗЫКИ",
       search:"Поиск языка по названию или коду…",custom:"Не нашёл язык? Введи его название",customPlaceholder:"Например: западноармянский, Hmong",
       useCustom:"Выбрать язык",close:"Закрыть",selected:"Выбрано",count:"стандартных языков",
-      languageNote:"Приоритет меняет только порядок языков, все языки доступны. Для приоритетных языков перевод панели выполняется по запросу; при сбое останется английский интерфейс. Качество ответов и озвучивания может отличаться.",
+      languageNote:"Все языки доступны и могут переводить интерфейс. Армянский и русский загружаются мгновенно, другие языки — небольшими частями. При сбое английским остаётся лишь непереведённый фрагмент. Качество ИИ и голоса зависит от языка.",
       current:"Текущий язык",newChat:"Новый чат",home:"Главная",webSearch:"Поиск в интернете",images:"Генерация изображений",
       command:"Командный центр",promptLibrary:"Библиотека запросов",savedChats:"Сохранённые чаты",account:"Аккаунт и синхронизация",
       overview:"Обзор",quickActions:"Быстрые действия",searchButton:"Поиск",recentChats:"НЕДАВНИЕ ЧАТЫ",
@@ -375,6 +375,15 @@
   Object.assign(STRINGS.en,{"voicePrivacy":"AI-generated voice. The AI provider processes microphone audio during your call; it is not saved as a chat recording. Alenaz no longer ends calls after ten minutes. The provider may end a session after 60 minutes; reconnect to continue. Voice usage is billed to the API account and subject to anti-abuse protection. Language and accent recognition vary.","guiCallTimer":"Elapsed call time","liveChannelClosed":"The voice connection ended. The provider can close sessions after 60 minutes. Tap Retry call to start a new session.","liveContinuing":"Finishing my answer…","liveAnswerIncomplete":"That answer may have been cut short by the provider. Say 'continue' to hear the rest.","liveTimeLimit":"The provider ended this session. Tap Retry call to continue in a new session.","liveRateLimited":"Too many new call attempts in a short period. Try again later."});
   Object.assign(STRINGS.hy,{"voicePrivacy":"Ձայնը ստեղծվում է AI-ի միջոցով։ Զանգի ընթացքում խոսափողի ձայնը մշակում է AI ծառայությունը, և այն չի պահպանվում որպես զրույցի ձայնագրություն։ Alenaz-ն այլևս զանգը չի ավարտում 10 րոպեից։ Ծառայությունը կարող է ավարտել զանգը 60 րոպեից հետո․ շարունակելու համար կրկին զանգիր։ Ձայնային օգտագործումը վճարովի է API հաշվին, գործում են չարաշահման պաշտպանության սահմանափակումներ։ Լեզվի ճանաչումը կարող է տարբեր լինել։","guiCallTimer":"Զանգի անցած ժամանակը","liveChannelClosed":"Ձայնային կապն ավարտվեց։ Ծառայությունը կարող է զանգն ավարտել 60 րոպեից հետո։ Կրկին միանալու համար սեղմիր «Կրկին զանգել»։","liveContinuing":"Ավարտում եմ պատասխանը…","liveAnswerIncomplete":"Ծառայությունը կարող էր կիսատ թողնել պատասխանը։ Ասա «շարունակիր»՝ մնացածը լսելու համար։","liveTimeLimit":"Ծառայությունն ավարտեց զանգը։ Սեղմիր «Կրկին զանգել»՝ շարունակելու համար։","liveRateLimited":"Կարճ ժամանակում չափազանց շատ զանգեր են սկսվել։ Փորձիր ավելի ուշ։"});
   Object.assign(STRINGS.ru,{"voicePrivacy":"Голос создан ИИ. Во время звонка аудио обрабатывает ИИ-провайдер, оно не сохраняется как запись чата. Alenaz больше не завершает звонок через 10 минут. Провайдер может завершить сеанс через 60 минут — подключитесь снова. Использование голоса оплачивается по тарифу API и защищено от злоупотреблений. Точность распознавания зависит от языка.","guiCallTimer":"Прошло времени","liveChannelClosed":"Голосовое соединение завершилось. Провайдер может закрывать сеансы после 60 минут. Нажмите «Повторить звонок», чтобы продолжить.","liveContinuing":"Заканчиваю ответ…","liveAnswerIncomplete":"Провайдер мог оборвать ответ. Скажите «продолжай», чтобы услышать остальное.","liveTimeLimit":"Провайдер завершил сеанс. Нажмите «Повторить звонок», чтобы продолжить.","liveRateLimited":"Слишком много новых звонков за короткое время. Попробуйте позже."});
+  Object.assign(STRINGS.en,{"voiceQualityLabel":"Live call intelligence","voiceQualityBalanced":"Balanced — faster, lower API cost","voiceQualitySmart":"Smart — stronger AI, higher API cost","voiceQualityHelp":"Smart uses the full Realtime model at substantially higher API cost than Balanced. Choose before starting a call. It may improve reasoning, but facts still need checking, and live web search is unavailable."});
+  Object.assign(STRINGS.hy,{"voiceQualityLabel":"Ձայնային զանգի խելացիություն","voiceQualityBalanced":"Հավասարակշռված — արագ, ավելի էժան","voiceQualitySmart":"Խելացի — ավելի ուժեղ AI, ավելի բարձր արժեք","voiceQualityHelp":"«Խելացի» տարբերակն օգտագործում է ամբողջական Realtime մոդելը և զգալիորեն ավելի շատ API միջոցներ է ծախսում։ Ընտրիր մինչև զանգելը։ Պատասխանները կարող են ավելի լավը լինել, բայց փաստերը պետք է ստուգել․ ուղիղ վեբ որոնում չկա։"});
+  Object.assign(STRINGS.ru,{"voiceQualityLabel":"Интеллект голосового звонка","voiceQualityBalanced":"Сбалансированный — быстрее и дешевле","voiceQualitySmart":"Умный — более мощный ИИ, дороже","voiceQualityHelp":"Умный режим использует полную модель Realtime и существенно дороже сбалансированного. Выберите его до звонка. Ответы могут стать лучше, но факты стоит проверять: поиск в интернете во время звонка недоступен."});
+  Object.assign(STRINGS.en,{liveSmartUnavailable:"Smart Voice is not available on this API account right now. Open Preferences and choose Balanced for the next call."});
+  Object.assign(STRINGS.hy,{liveSmartUnavailable:"«Խելացի ձայնը» այս API հաշվին այժմ հասանելի չէ։ Բացիր կարգավորումները և հաջորդ զանգի համար ընտրիր «Հավասարակշռված»։"});
+  Object.assign(STRINGS.ru,{liveSmartUnavailable:"Умный голос сейчас недоступен для этого API-аккаунта. Откройте настройки и выберите «Сбалансированный» для следующего звонка."});
+  // Complete offline translations for Armenian/Russian: no AI wait on those locales.
+  Object.assign(STRINGS.hy,{"workspace":"Աշխատատարածք","quickActionsLabel":"Արագ գործողություններ","dashboardKicker":"ԱՆՁՆԱԿԱՆ AI ԱՇԽԱՏԱՏԱՐԱԾՔ","heroMeta":"ՔՈ ԳԱՂԱՓԱՐՆԵՐՆ ԱՆՍԱՀՄԱՆ ԵՆ","displayTop":"ՔՈ ՍՏԵՂԾԱԳՈՐԾԱԿԱՆ ՏԱՐԱԾՔԸ","chatsCount":"ԶՐՈՒՅՑՆԵՐ ԱՅՍ ԴԻՏԱՐԿԻՉՈՒՄ","messagesCount":"ՈՒՂԱՐԿՎԱԾ ՀԱՂՈՐԴԱԳՐՈՒԹՅՈՒՆՆԵՐ","toolkitLabel":"ԳՈՐԾԻՔԱԿԱԶՄ","toolkitHint":"ՍԿՍԵԼՈՒ ՉՈՐՍ ԵՂԱՆԱԿ","recentLabel":"ՇԱՐՈՒՆԱԿԻՐ ԱՅՆՏԵՂԻՑ, ՈՐՏԵՂ ԿԱՆԳ ԵՍ ԱՌԵԼ","recentHeading":"Վերջին աշխատանքները","recentAll":"Բոլոր զրույցները","inspirationLabel":"ԳԱՂԱՓԱՐ Է ՊԵՏՔ՞","inspirationStudyTitle":"Սովորիր ամեն ինչ ավելի արագ","inspirationStudyDesc":"Ուսուցման ռեժիմ · Ուղղորդված ուսուցում","inspirationCreativeTitle":"Գտիր հաջորդ մեծ գաղափարդ","inspirationCreativeDesc":"Ստեղծագործական ռեժիմ · Գաղափարների մշակում","inspirationCodeTitle":"Ստեղծիր նոր նախագիծ","inspirationCodeDesc":"Ծրագրավորման ռեժիմ · Սկսիր կառուցել","footerLeft":"ՍՏԵՂԾՎԱԾ ՀԵՏԱՔՐՔՐԱՍԵՐ ՄԱՐԴԿԱՆՑ ՀԱՄԱՐ","footerRight":"ՍՏԵՂԾԻՐ ԱՎԵԼԻՆ։ ԵՐԵՎԱԿԱՅԻՐ ՄԵԾԸ։","recentEmptyTitle":"Քո հաջորդ հիանալի գաղափարը սկսվում է այստեղ։","recentEmptyDesc":"Ստեղծած զրույցներդ կհայտնվեն այս բաժնում։","greetingMorning":"ԲԱՐԻ ԼՈՒՅՍ · ԵԿ ՍՏԵՂԾԵՆՔ","greetingAfternoon":"ԲԱՐԻ ՕՐ · ԱՅՍՕՐՎԱ ՕՐՆ ԱՐԺԵՔԱՎՈՐ ԴԱՐՁՐՈՒ","greetingEvening":"ԲԱՐԻ ԵՐԵԿՈ · ԳԱՂԱՓԱՐՆԵՐԸ ՉԵՆ ՔՆՈՒՄ","conversationTitle":"Զրույց","languagesLoading":"Թարգմանում ենք վահանակը…","languagesError":"Վահանակի որոշ բաժիններ չթարգմանվեցին։ Alenaz-ը դեռ կարող է պատասխանել ընտրված լեզվով։","languagesReady":"Վահանակը թարգմանված է","languagesRetry":"Կրկին փորձել","personalSpace":"Իմ աշխատատարածքը","personalSpaceDesc":"Անձնական տարածք","recentChatsCount":"զրույց","searchLabel":"Որոնում","template_explain_desc":"Հասկացիր բարդ թեման քայլ առ քայլ","template_explain_prompt":"Բացատրիր ինձ [թեման] պարզ քայլերով։ Սկսիր հեշտ օրինակով, տուր հասկանալու ստուգման հարց և սխալներս բացատրիր բարյացակամորեն։","template_quiz_desc":"Վարժվիր անմիջական արձագանքով","template_quiz_prompt":"Քննիր ինձ [թեմայից] 5 հարցով՝ հերթով։ Սպասիր յուրաքանչյուր պատասխանիս, ապա բացատրիր՝ ինչու է այն ճիշտ կամ սխալ։","template_homework_desc":"Հասկացիր մեթոդը, ոչ միայն պատասխանը","template_homework_prompt":"Օգնիր լուծել այս տնային աշխատանքը՝ [առաջադրանք]։ Սկզբում հուշումներ տուր, թող փորձեմ, հետո բացատրիր լուծումը իմ մակարդակով։","template_language_desc":"Վարժվիր հայերենով, անգլերենով կամ այլ լեզվով","template_language_prompt":"Օգնիր սովորել [լեզուն] [մակարդակով]։ Տուր կարճ դաս, օգտակար զրույց և մեղմորեն ուղղիր սխալներս։","template_shorts_desc":"Սկիզբ, պատմություն և հիշվող ավարտ","template_shorts_prompt":"Գրիր 30 վայրկյանանոց ինքնատիպ YouTube Short [թեմայով]։ Ներառիր առաջին վայրկյանի ուժեղ սկիզբ, արագ տեսարաններ, էկրանի տեքստ և հիշվող ավարտ։","template_story_desc":"Ստեղծիր հերոսներ և անսպասելի շրջադարձեր","template_story_prompt":"Օգնիր ստեղծել ինքնատիպ պատմություն [միջավայրում]։ Առաջարկիր 3 հերոսի գաղափար, հետաքրքիր հակամարտություն և 2 անսպասելի, բայց համոզիչ շրջադարձ։","template_image_desc":"Նկարագրիր միասնական տեսողական ոճ","template_image_prompt":"Օգնիր նախագծել [առարկայի] նկար։ Առաջարկիր կազմվածք, լուսավորություն, գունապնակ և մանրամասներ։ Հարցրու կարևոր բացակայող պայմանների մասին։","template_name_desc":"Թարմ գաղափարներ նախագծի կամ ալիքի համար","template_name_prompt":"Առաջարկիր 12 տարբեր անուն [նախագծի] համար՝ նախատեսված [լսարանի] համար։ Տուր կարճ նկարագրություն, կարգախոս և բացատրիր՝ ինչու են 3 լավագույնները հաջող։","template_debug_desc":"Գտիր պատճառը և ստուգիր լուծումը","template_debug_prompt":"Օգնիր ուղղել կոդը։ Ահա կոդը և սխալը՝ [կոդ և սխալ]։ Գտիր հիմնական պատճառը, առաջարկիր ամենափոքր անվտանգ ուղղումը և ստուգման փորձարկում։","template_build_desc":"Իրականացրու նախագիծը հասկանալի քայլերով","template_build_prompt":"Օգնիր ավելացնել [հնարավորություն] իմ [ծրագրավորման միջավայր] նախագծում։ Նախ նկարագրիր օգտագործողի փորձառությունը, հետո առաջարկիր նվազագույն կոդային փոփոխություններ, հասանելիություն և թեստեր։","template_review_desc":"Ստուգիր անվտանգությունը՝ առանց չափազանցնելու","template_review_prompt":"Ստուգիր այս հավելվածը կամ կոդը՝ գաղտնիության և անվտանգության ռիսկերի տեսանկյունից՝ [մանրամասներ]։ Դասակարգիր ըստ լրջության, բացատրիր ազդեցությունը և առաջարկիր գործնական ուղղումներ։","template_compare_desc":"Կայացրու գործնական որոշում","template_compare_prompt":"Համեմատիր [տարբերակ Ա] և [տարբերակ Բ]՝ [նպատակի] համար։ Տուր հավասարակշռված աղյուսակ՝ գներով, առավելություններով, ռիսկերով և առաջարկիր՝ որ տարբերակն ում է հարմար։","template_plan_desc":"Մեծ նպատակը բաժանիր փոքր քայլերի","template_plan_prompt":"Օգնիր կազմել իրագործելի ծրագիր [նպատակի] համար [ժամկետում]։ Բաժանիր քայլերի, նշիր խոչընդոտները և առաջարկիր առաջին գործողությունը։","template_rewrite_desc":"Պարզ և բնական ձևակերպում","template_rewrite_prompt":"Բարելավիր այս տեքստի հստակությունը, քերականությունը և տոնը՝ առանց փոխելու իմաստը՝ [տեքստ]։ Տուր մեկ բնական տարբերակ և կարևոր փոփոխությունների կարճ ցանկ։"});
+  Object.assign(STRINGS.ru,{"workspace":"Рабочее пространство","quickActionsLabel":"Быстрые действия","dashboardKicker":"ЛИЧНОЕ ПРОСТРАНСТВО ИИ","heroMeta":"ИДЕИ БЕЗ ГРАНИЦ","displayTop":"ТВОЁ ТВОРЧЕСКОЕ ПРОСТРАНСТВО","chatsCount":"ЧАТОВ В ЭТОМ БРАУЗЕРЕ","messagesCount":"ОТПРАВЛЕНО СООБЩЕНИЙ","toolkitLabel":"ИНСТРУМЕНТЫ","toolkitHint":"ЧЕТЫРЕ СПОСОБА НАЧАТЬ","recentLabel":"ПРОДОЛЖАЙ С ТОГО МЕСТА, ГДЕ ОСТАНОВИЛСЯ","recentHeading":"Недавние работы","recentAll":"Все чаты","inspirationLabel":"НУЖНА ИДЕЯ?","inspirationStudyTitle":"Учись быстрее","inspirationStudyDesc":"Режим обучения · Пошаговое изучение","inspirationCreativeTitle":"Найди следующую большую идею","inspirationCreativeDesc":"Творческий режим · Генерация идей","inspirationCodeTitle":"Создай новый проект","inspirationCodeDesc":"Режим кода · Начни создавать","footerLeft":"ДЛЯ ЛЮБОЗНАТЕЛЬНЫХ","footerRight":"СОЗДАВАЙ БОЛЬШЕ. МЕЧТАЙ СМЕЛЕЕ.","recentEmptyTitle":"Твоя следующая идея начинается здесь.","recentEmptyDesc":"Созданные чаты появятся в этом разделе.","greetingMorning":"ДОБРОЕ УТРО · ДАВАЙ СОЗДАВАТЬ","greetingAfternoon":"ДОБРЫЙ ДЕНЬ · СДЕЛАЙ ЭТОТ ДЕНЬ ЯРКИМ","greetingEvening":"ДОБРЫЙ ВЕЧЕР · ИДЕИ НЕ СПЯТ","conversationTitle":"Разговор","languagesLoading":"Переводим панель…","languagesError":"Не все разделы удалось перевести. Alenaz по-прежнему может отвечать на выбранном языке.","languagesReady":"Панель переведена","languagesRetry":"Повторить","personalSpace":"Моё пространство","personalSpaceDesc":"Личное пространство","recentChatsCount":"чатов","searchLabel":"Поиск","template_explain_desc":"Изучай сложную тему шаг за шагом","template_explain_prompt":"Объясни мне [тему] простыми шагами. Начни с лёгкого примера, задай проверочный вопрос и доброжелательно объясни мои ошибки.","template_quiz_desc":"Практика с мгновенной обратной связью","template_quiz_prompt":"Проведи викторину по [теме] из пяти вопросов, по одному за раз. Дождись каждого ответа и объясни, почему он верный или неверный.","template_homework_desc":"Пойми метод, а не только ответ","template_homework_prompt":"Помоги решить домашнюю задачу: [задание]. Сначала дай подсказки, позволь попробовать, а затем объясни решение на моём уровне.","template_language_desc":"Практикуй армянский, английский или другой язык","template_language_prompt":"Помоги мне практиковать [язык] на уровне [уровень]. Дай короткий урок, полезный диалог и мягко исправляй ошибки.","template_shorts_desc":"Завязка, сюжет и яркий финал","template_shorts_prompt":"Напиши оригинальный YouTube Short на 30 секунд о [теме]. Добавь цепляющее начало, быстрые сцены, текст на экране и запоминающийся финал.","template_story_desc":"Придумывай персонажей и повороты сюжета","template_story_prompt":"Помоги создать оригинальную историю в [месте действия]. Предложи 3 идеи персонажей, интересный конфликт и 2 неожиданных, но правдоподобных поворота.","template_image_desc":"Создай цельный визуальный стиль","template_image_prompt":"Помоги составить описание изображения [объекта]. Предложи композицию, свет, цветовую палитру и детали. Уточни важные недостающие требования.","template_name_desc":"Новые названия для проекта или канала","template_name_prompt":"Придумай 12 разных названий для [проекта] с аудиторией [аудитория]. Добавь краткое позиционирование, слоган и объясни три лучших варианта.","template_debug_desc":"Найди причину и проверь исправление","template_debug_prompt":"Будь внимательным помощником по коду. Вот код и ошибка: [код и ошибка]. Найди причину, предложи минимальное безопасное исправление и тест для проверки.","template_build_desc":"Планируй реализацию по шагам","template_build_prompt":"Помоги добавить [функцию] в проект на [фреймворке]. Сначала опиши опыт пользователя, затем минимальные изменения кода, доступность и тесты.","template_review_desc":"Проверяй безопасность без преувеличения","template_review_prompt":"Проверь этот дизайн или код на риски безопасности и конфиденциальности: [детали]. Расставь приоритеты, объясни последствия и предложи практические меры.","template_compare_desc":"Принимай взвешенные решения","template_compare_prompt":"Сравни [вариант А] и [вариант Б] для [цели]. Сделай таблицу с ценами, компромиссами и рисками и объясни, кому что подходит.","template_plan_desc":"Преврати большую цель в маленькие шаги","template_plan_prompt":"Помоги составить выполнимый план для [цели] за [срок]. Разбей на шаги, отметь трудности и предложи первое действие.","template_rewrite_desc":"Ясные и естественные формулировки","template_rewrite_prompt":"Улучши ясность, грамматику и тон текста, не меняя смысла: [текст]. Дай одну естественную версию и краткий список изменений."});
   // Keep reviewed translations separate from AI translations across multiple UI sections.
   const REVIEWED = {hy:{...STRINGS.hy},ru:{...STRINGS.ru}};
   // Instant core dashboard labels for common languages, before the full async translation.
@@ -527,9 +536,8 @@
     const intro = $("langScreenDescription");
     if(intro) intro.textContent = ui("languageSub");
   }
-  const CACHE_PREFIX = "alenaz_dashboard_locale_v8_";
-  const I18N_EXCEPTIONS = new Set(["en"]);
-  const sectionRequests = new Map();
+  const CACHE_PREFIX = "alenaz_dashboard_locale_v11_";
+  const I18N_EXCEPTIONS = new Set(["en","hy","ru"]);
   const sectionControllers = new Map();
   function translationStatus(kind) {
     const box = $("languageTranslationStatus");
@@ -542,82 +550,109 @@
     if (retry) retry.textContent = ui("languagesRetry");
     if (retry) retry.classList.toggle("hidden",kind !== "error");
   }
-  function readTranslationCache(language,section) {
-    try {
-      const raw = localStorage.getItem(CACHE_PREFIX + encodeURIComponent(language+":"+section));
-      const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && parsed.version === 8 && parsed.translations && typeof parsed.translations === "object"
-        ? parsed.translations : null;
-    } catch (_) { return null; }
+  function cacheKey(language, section, part) {
+    return CACHE_PREFIX + encodeURIComponent(language + ":" + section + ":" + part);
   }
-  function saveTranslationCache(language,section,translations) {
+  function readTranslationCache(language, section, part) {
     try {
-      localStorage.setItem(CACHE_PREFIX + encodeURIComponent(language+":"+section),
-        JSON.stringify({version:8,translations}));
-    } catch (_) { /* Browser storage is optional; the translation still works. */ }
+      const raw=localStorage.getItem(cacheKey(language,section,part));
+      const parsed=raw ? JSON.parse(raw) : null;
+      return parsed && parsed.version===11 &&
+        Number.isInteger(parsed.part_count) && parsed.part_count>=1 &&
+        parsed.translations && typeof parsed.translations==="object" &&
+        !Array.isArray(parsed.translations) ? parsed : null;
+    }catch(_){return null;}
+  }
+  function saveTranslationCache(language, section, part, count, translations) {
+    try{
+      localStorage.setItem(cacheKey(language,section,part),
+        JSON.stringify({version:11,part_count:count,translations}));
+    }catch(_){/* Storage is optional. The current UI still gets translated. */}
   }
   function applyRemoteTranslations(language,values) {
-    const source = STRINGS.en;
-    if (!values || typeof values !== "object" || Array.isArray(values)) return false;
-    const translated = {};
-    Object.entries(values).forEach(([key,value]) => {
-      if (Object.prototype.hasOwnProperty.call(source,key)
-          && typeof value === "string" && value.trim().length > 0 && value.length <= 900) {
-        translated[key] = value;
+    const source=STRINGS.en;
+    if(!values || typeof values!=="object" || Array.isArray(values))return false;
+    const translated={};
+    Object.entries(values).forEach(([key,value])=>{
+      if(Object.prototype.hasOwnProperty.call(source,key) &&
+          typeof value==="string" && value.trim().length>0 && value.length<=900) {
+        translated[key]=value;
       }
     });
-    if (Object.keys(translated).length < 10) return false;
-    // Existing reviewed translations for Armenian/Russian take precedence.
-    const reviewed = REVIEWED[language] || {};
-    STRINGS[language] = Object.assign({},source,STRINGS[language] || {},translated,reviewed);
-    if (settings.language === language) {
+    if(!Object.keys(translated).length)return false;
+    // Curated Armenian/Russian copy overrides imperfect machine translations.
+    const reviewed=REVIEWED[language] || {};
+    STRINGS[language]=Object.assign({},source,STRINGS[language]||{},translated,reviewed);
+    if(settings.language===language){
       updateLanguageUI();
       window.dispatchEvent(new CustomEvent("alenaz:ui-translated",{detail:{language}}));
     }
     return true;
   }
-  const remoteLoaded = new Set();
-  async function ensureDashboardTranslation(language,force=false,section="core") {
+  // Chunked translations are individually cacheable. A failed batch no longer
+  // discards all other translated labels or holds the entire dashboard hostage.
+  async function ensureDashboardTranslation(language,force=false,section="core"){
     if(!["core","prompts","lab"].includes(section))return;
+    if(I18N_EXCEPTIONS.has(language)){
+      if(section==="core" && settings.language===language)translationStatus(null);
+      return;
+    }
     const requestKey=language+":"+section;
-    const generation=(sectionRequests.get(requestKey)||0)+1;
-    sectionRequests.set(requestKey,generation);
     sectionControllers.get(requestKey)?.abort();
-    sectionControllers.delete(requestKey);
-    if (I18N_EXCEPTIONS.has(language)) {
-      if(section==="core")translationStatus(null);
-      return;
-    }
-    if (!force && remoteLoaded.has(requestKey)) {
-      if(section==="core" && settings.language===language)translationStatus(null);
-      return;
-    }
-    const cached = !force ? readTranslationCache(language,section) : null;
-    if (cached && applyRemoteTranslations(language,cached)) {
-      remoteLoaded.add(requestKey);
-      if(section==="core" && settings.language===language)translationStatus(null);
-      return;
-    }
-    if(section==="core" && settings.language===language) translationStatus("loading");
     const controller=new AbortController();
     sectionControllers.set(requestKey,controller);
+    let hasIssues=false;
+    if(section==="core" && settings.language===language)translationStatus("loading");
+
+    async function loadPart(part) {
+      // Previously successful chunks stay cached even when the user presses
+      // Retry; incomplete chunks are never cached, so only those reload.
+      const cached=readTranslationCache(language,section,part);
+      if(cached && applyRemoteTranslations(language,cached.translations))
+        return cached.part_count;
+      if(controller.signal.aborted)return null;
+      try{
+        const response=await fetch("/api/ui_translations",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({language,section,part}),
+          signal:controller.signal
+        });
+        if(!response.ok)throw new Error("Translation chunk unavailable");
+        const data=await response.json();
+        if(data.language!==language || data.section!==section || data.part!==part ||
+           !Number.isInteger(data.part_count) || data.part_count<1 ||
+           !applyRemoteTranslations(language,data.translations))
+          throw new Error("Invalid translation chunk");
+        if(data.complete===true)
+          saveTranslationCache(language,section,part,data.part_count,data.translations);
+        else hasIssues=true; // Keep partial copy visible, offer a retry.
+        return data.part_count;
+      }catch(error){
+        if(error?.name!=="AbortError" && !controller.signal.aborted)hasIssues=true;
+        return null;
+      }
+    }
+
     try{
-      const response=await fetch("/api/ui_translations",{
-        method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({language,section}),signal:controller.signal
-      });
-      if(!response.ok)throw new Error("Translation request failed");
-      const data=await response.json();
-      if(data.language!==language || data.section!==section || !applyRemoteTranslations(language,data.translations))
-        throw new Error("Incomplete translation");
-      saveTranslationCache(language,section,data.translations);
-      remoteLoaded.add(requestKey);
-      if(section==="core" && settings.language===language)translationStatus(null);
-    }catch(error){
-      if(section==="core" && sectionRequests.get(requestKey)===generation && settings.language===language
-          && error.name!=="AbortError")translationStatus("error");
+      const partCount=await loadPart(0);
+      if(controller.signal.aborted)return;
+      if(!Number.isInteger(partCount) || partCount<1 || partCount>24){
+        hasIssues=true;
+      }else{
+        // Limit concurrency to keep the language service and browser responsive.
+        for(let first=1;first<partCount;first+=3){
+          if(controller.signal.aborted)return;
+          const indexes=Array.from({length:Math.min(3,partCount-first)},(_,i)=>first+i);
+          await Promise.all(indexes.map(index=>loadPart(index)));
+        }
+      }
     }finally{
-      if(sectionControllers.get(requestKey)===controller)sectionControllers.delete(requestKey);
+      if(sectionControllers.get(requestKey)===controller){
+        sectionControllers.delete(requestKey);
+        if(section==="core" && settings.language===language && !controller.signal.aborted)
+          translationStatus(hasIssues?"error":null);
+      }
     }
   }
   $("retryLanguageTranslation")?.addEventListener("click",()=>ensureDashboardTranslation(settings.language,true));
@@ -683,6 +718,14 @@
     const code=normalize(value);
     if(value !== code) return;
     settings.language=code;
+    // A quick language switch must cancel old requests, not spend API credits
+    // translating a language the user has already left.
+    for(const [requestKey,controller] of sectionControllers){
+      if(!requestKey.startsWith(code+":")){
+        controller.abort();
+        sectionControllers.delete(requestKey);
+      }
+    }
     saveJSON(SETTINGS_KEY,settings);
     updateLanguageUI();
     window.dispatchEvent(new CustomEvent("alenaz:language-changed",{detail:{language:code}}));
