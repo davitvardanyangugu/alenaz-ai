@@ -218,7 +218,7 @@ async function start(){
       })
     },15000);
     const response=await session.json().catch(()=>({}));
-    if(!session.ok)throw Error(session.status===429?"liveRateLimited":"liveVoiceStartFailed");
+    if(!session.ok)throw Error(session.status===429?"liveRateLimited":voiceQuality==="smart"?"liveSmartUnavailable":"liveVoiceStartFailed");
     if(typeof response.client_secret!=="string" || !response.client_secret.startsWith("ek_"))
       throw Error("liveInvalidToken");
     if(id!==generation)return;
@@ -288,7 +288,7 @@ async function start(){
     ticker=setInterval(tick,1000);tick();
   }catch(error){
     if(id!==generation)return;
-    const valid=new Set(["liveVoiceStartFailed","liveRateLimited","liveInvalidToken","liveProviderFailed","liveIceTimeout"]);
+    const valid=new Set(["liveVoiceStartFailed","liveSmartUnavailable","liveRateLimited","liveInvalidToken","liveProviderFailed","liveIceTimeout"]);
     const message=error?.name==="NotAllowedError"?"liveMicDenied"
       :error?.name==="AbortError"?"liveTimeout"
       :valid.has(error?.message)?error.message:"liveUnavailable";
