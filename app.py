@@ -881,7 +881,8 @@ def ui_translations():
     cached = UI_TRANSLATION_CACHE.get(cache_key)
     if cached is not None:
         return jsonify({"language": code, "section": section,
-                        "part": part, "part_count": part_count, "translations": cached})
+                        "part": part, "part_count": part_count, "complete": True,
+                        "translations": cached})
 
     client, missing = require_client()
     if missing:
@@ -942,12 +943,16 @@ def ui_translations():
         # Missing keys keep their built-in text; a retry can fill gaps later.
         if not translated:
             raise ValueError("Empty interface translation.")
-        # Limit best-effort process-local cache growth.
-        if len(UI_TRANSLATION_CACHE) >= 120:
-            UI_TRANSLATION_CACHE.pop(next(iter(UI_TRANSLATION_CACHE)))
-        UI_TRANSLATION_CACHE[cache_key] = translated
+        complete = len(translated) == len(source)
+        # An incomplete chunk remains useful, but do not cache it as finished:
+        # a later Retry can fill the missing labels.
+        if complete:
+            if len(UI_TRANSLATION_CACHE) >= 120:
+                UI_TRANSLATION_CACHE.pop(next(iter(UI_TRANSLATION_CACHE)))
+            UI_TRANSLATION_CACHE[cache_key] = translated
         return jsonify({"language": code, "section": section, "part": part,
-                        "part_count": part_count, "translations": translated})
+                        "part_count": part_count, "complete": complete,
+                        "translations": translated})
     except Exception as exc:
         app.logger.warning("Dashboard translation failed (%s)", type(exc).__name__)
         return jsonify({"error": "Dashboard translation is temporarily unavailable."}), 502
