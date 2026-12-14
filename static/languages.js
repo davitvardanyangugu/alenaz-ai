@@ -533,9 +533,8 @@
     const intro = $("langScreenDescription");
     if(intro) intro.textContent = ui("languageSub");
   }
-  const CACHE_PREFIX = "alenaz_dashboard_locale_v10_";
+  const CACHE_PREFIX = "alenaz_dashboard_locale_v11_";
   const I18N_EXCEPTIONS = new Set(["en"]);
-  const sectionRequests = new Map();
   const sectionControllers = new Map();
   function translationStatus(kind) {
     const box = $("languageTranslationStatus");
@@ -548,82 +547,109 @@
     if (retry) retry.textContent = ui("languagesRetry");
     if (retry) retry.classList.toggle("hidden",kind !== "error");
   }
-  function readTranslationCache(language,section) {
-    try {
-      const raw = localStorage.getItem(CACHE_PREFIX + encodeURIComponent(language+":"+section));
-      const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && parsed.version === 10 && parsed.translations && typeof parsed.translations === "object"
-        ? parsed.translations : null;
-    } catch (_) { return null; }
+  function cacheKey(language, section, part) {
+    return CACHE_PREFIX + encodeURIComponent(language + ":" + section + ":" + part);
   }
-  function saveTranslationCache(language,section,translations) {
+  function readTranslationCache(language, section, part) {
     try {
-      localStorage.setItem(CACHE_PREFIX + encodeURIComponent(language+":"+section),
-        JSON.stringify({version:10,translations}));
-    } catch (_) { /* Browser storage is optional; the translation still works. */ }
+      const raw=localStorage.getItem(cacheKey(language,section,part));
+      const parsed=raw ? JSON.parse(raw) : null;
+      return parsed && parsed.version===11 &&
+        Number.isInteger(parsed.part_count) && parsed.part_count>=1 &&
+        parsed.translations && typeof parsed.translations==="object" &&
+        !Array.isArray(parsed.translations) ? parsed : null;
+    }catch(_){return null;}
+  }
+  function saveTranslationCache(language, section, part, count, translations) {
+    try{
+      localStorage.setItem(cacheKey(language,section,part),
+        JSON.stringify({version:11,part_count:count,translations}));
+    }catch(_){/* Storage is optional. The current UI still gets translated. */}
   }
   function applyRemoteTranslations(language,values) {
-    const source = STRINGS.en;
-    if (!values || typeof values !== "object" || Array.isArray(values)) return false;
-    const translated = {};
-    Object.entries(values).forEach(([key,value]) => {
-      if (Object.prototype.hasOwnProperty.call(source,key)
-          && typeof value === "string" && value.trim().length > 0 && value.length <= 900) {
-        translated[key] = value;
+    const source=STRINGS.en;
+    if(!values || typeof values!=="object" || Array.isArray(values))return false;
+    const translated={};
+    Object.entries(values).forEach(([key,value])=>{
+      if(Object.prototype.hasOwnProperty.call(source,key) &&
+          typeof value==="string" && value.trim().length>0 && value.length<=900) {
+        translated[key]=value;
       }
     });
-    if (Object.keys(translated).length < 10) return false;
-    // Existing reviewed translations for Armenian/Russian take precedence.
-    const reviewed = REVIEWED[language] || {};
-    STRINGS[language] = Object.assign({},source,STRINGS[language] || {},translated,reviewed);
-    if (settings.language === language) {
+    if(!Object.keys(translated).length)return false;
+    // Curated Armenian/Russian copy overrides imperfect machine translations.
+    const reviewed=REVIEWED[language] || {};
+    STRINGS[language]=Object.assign({},source,STRINGS[language]||{},translated,reviewed);
+    if(settings.language===language){
       updateLanguageUI();
       window.dispatchEvent(new CustomEvent("alenaz:ui-translated",{detail:{language}}));
     }
     return true;
   }
-  const remoteLoaded = new Set();
-  async function ensureDashboardTranslation(language,force=false,section="core") {
+  // Chunked translations are individually cacheable. A failed batch no longer
+  // discards all other translated labels or holds the entire dashboard hostage.
+  async function ensureDashboardTranslation(language,force=false,section="core"){
     if(!["core","prompts","lab"].includes(section))return;
+    if(I18N_EXCEPTIONS.has(language)){
+      if(section==="core" && settings.language===language)translationStatus(null);
+      return;
+    }
     const requestKey=language+":"+section;
-    const generation=(sectionRequests.get(requestKey)||0)+1;
-    sectionRequests.set(requestKey,generation);
     sectionControllers.get(requestKey)?.abort();
-    sectionControllers.delete(requestKey);
-    if (I18N_EXCEPTIONS.has(language)) {
-      if(section==="core")translationStatus(null);
-      return;
-    }
-    if (!force && remoteLoaded.has(requestKey)) {
-      if(section==="core" && settings.language===language)translationStatus(null);
-      return;
-    }
-    const cached = !force ? readTranslationCache(language,section) : null;
-    if (cached && applyRemoteTranslations(language,cached)) {
-      remoteLoaded.add(requestKey);
-      if(section==="core" && settings.language===language)translationStatus(null);
-      return;
-    }
-    if(section==="core" && settings.language===language) translationStatus("loading");
     const controller=new AbortController();
     sectionControllers.set(requestKey,controller);
+    let hasIssues=false;
+    if(section==="core" && settings.language===language)translationStatus("loading");
+
+    async function loadPart(part) {
+      // Previously successful chunks stay cached even when the user presses
+      // Retry; incomplete chunks are never cached, so only those reload.
+      const cached=readTranslationCache(language,section,part);
+      if(cached && applyRemoteTranslations(language,cached.translations))
+        return cached.part_count;
+      if(controller.signal.aborted)return null;
+      try{
+        const response=await fetch("/api/ui_translations",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({language,section,part}),
+          signal:controller.signal
+        });
+        if(!response.ok)throw new Error("Translation chunk unavailable");
+        const data=await response.json();
+        if(data.language!==language || data.section!==section || data.part!==part ||
+           !Number.isInteger(data.part_count) || data.part_count<1 ||
+           !applyRemoteTranslations(language,data.translations))
+          throw new Error("Invalid translation chunk");
+        if(data.complete===true)
+          saveTranslationCache(language,section,part,data.part_count,data.translations);
+        else hasIssues=true; // Keep partial copy visible, offer a retry.
+        return data.part_count;
+      }catch(error){
+        if(error?.name!=="AbortError" && !controller.signal.aborted)hasIssues=true;
+        return null;
+      }
+    }
+
     try{
-      const response=await fetch("/api/ui_translations",{
-        method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({language,section}),signal:controller.signal
-      });
-      if(!response.ok)throw new Error("Translation request failed");
-      const data=await response.json();
-      if(data.language!==language || data.section!==section || !applyRemoteTranslations(language,data.translations))
-        throw new Error("Incomplete translation");
-      saveTranslationCache(language,section,data.translations);
-      remoteLoaded.add(requestKey);
-      if(section==="core" && settings.language===language)translationStatus(null);
-    }catch(error){
-      if(section==="core" && sectionRequests.get(requestKey)===generation && settings.language===language
-          && error.name!=="AbortError")translationStatus("error");
+      const partCount=await loadPart(0);
+      if(controller.signal.aborted)return;
+      if(!Number.isInteger(partCount) || partCount<1 || partCount>24){
+        hasIssues=true;
+      }else{
+        // Limit concurrency to keep the language service and browser responsive.
+        for(let first=1;first<partCount;first+=3){
+          if(controller.signal.aborted)return;
+          const indexes=Array.from({length:Math.min(3,partCount-first)},(_,i)=>first+i);
+          await Promise.all(indexes.map(index=>loadPart(index)));
+        }
+      }
     }finally{
-      if(sectionControllers.get(requestKey)===controller)sectionControllers.delete(requestKey);
+      if(sectionControllers.get(requestKey)===controller){
+        sectionControllers.delete(requestKey);
+        if(section==="core" && settings.language===language && !controller.signal.aborted)
+          translationStatus(hasIssues?"error":null);
+      }
     }
   }
   $("retryLanguageTranslation")?.addEventListener("click",()=>ensureDashboardTranslation(settings.language,true));
