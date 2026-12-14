@@ -89,7 +89,7 @@ test("live call obtains short-lived token, connects WebRTC, mutes and releases m
   await tick();await tick();await tick();
   assert.equal(x.requests.length,2);
   assert.equal(x.requests[0].url,"/api/voice/realtime_session");
-  assert.deepEqual(JSON.parse(x.requests[0].options.body),{mode:"auto",voice:"marin",armenian_variant:"western"});
+  assert.deepEqual(JSON.parse(x.requests[0].options.body),{mode:"auto",voice:"marin",armenian_variant:"western",quality:"balanced"});
   assert.equal(x.requests[1].url,"https://api.openai.com/v1/realtime/calls");
   assert.equal(x.requests[1].options.headers.Authorization,"Bearer ek_mock_123");
   assert.equal(x.peer().remoteDescription.sdp,"mock-sdp-answer");
@@ -195,5 +195,19 @@ test("a new question resets the one-time auto-continuation counter",async()=>{
   message({type:"input_audio_buffer.speech_started"});
   message(incomplete);
   assert.equal(x.peer().channel.sent.length,2);
+  x.get("endLiveVoice").click();
+});
+
+test("opt-in Smart voice selects the full-model route for the next call",async()=>{
+  const x=setup();
+  const select=x.get("liveVoiceQuality");
+  select.value="smart";
+  for(const handler of select.listeners.change||[])handler({});
+  x.get("liveVoiceButton").click();
+  await tick();await tick();await tick();
+  assert.equal(x.requests.length,2);
+  const body=JSON.parse(x.requests[0].options.body);
+  assert.equal(body.quality,"smart");
+  assert.equal(x.context.window.AlenazLiveVoice.quality(),"smart");
   x.get("endLiveVoice").click();
 });
