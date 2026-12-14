@@ -89,7 +89,7 @@ test("live call obtains short-lived token, connects WebRTC, mutes and releases m
   await tick();await tick();await tick();
   assert.equal(x.requests.length,2);
   assert.equal(x.requests[0].url,"/api/voice/realtime_session");
-  assert.deepEqual(JSON.parse(x.requests[0].options.body),{mode:"auto",voice:"marin",armenian_variant:"western",quality:"balanced"});
+  assert.deepEqual(JSON.parse(x.requests[0].options.body),{mode:"auto",voice:"marin",armenian_variant:"western",quality:"balanced",language:"en"});
   assert.equal(x.requests[1].url,"https://api.openai.com/v1/realtime/calls");
   assert.equal(x.requests[1].options.headers.Authorization,"Bearer ek_mock_123");
   assert.equal(x.peer().remoteDescription.sdp,"mock-sdp-answer");
