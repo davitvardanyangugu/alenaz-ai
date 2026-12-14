@@ -583,7 +583,7 @@ def direct_creator_reply(payload):
     question = payload.get("message", "")
     if not isinstance(question, str):
         return None
-    normalized = re.sub(r"[^\\w\\s]", "", question.casefold())
+    normalized = re.sub(r"[^\w\s]", "", question.casefold())
     normalized = " ".join(normalized.split())
     patterns = (
         r"who (created|made|built|developed) (you|alenaz|it|this app|this application)",
