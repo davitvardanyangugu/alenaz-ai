@@ -45,7 +45,8 @@ class VoiceLiveTests(unittest.TestCase):
             })
         self.assertEqual(result.status_code,200)
         self.assertEqual(result.json["client_secret"],"ek_safe-ephemeral-token")
-        self.assertEqual(result.json["max_seconds"],600)
+        self.assertEqual(result.json["provider_max_seconds"],3600)
+        self.assertNotIn("max_seconds",result.json)
         self.assertNotIn("sk-server-secret",result.get_data(as_text=True))
         req=open_call.call_args.args[0]
         self.assertEqual(req.full_url,"https://api.openai.com/v1/realtime/client_secrets")
@@ -53,12 +54,23 @@ class VoiceLiveTests(unittest.TestCase):
         body=json.loads(req.data)
         self.assertEqual(body["session"]["type"],"realtime")
         self.assertEqual(body["session"]["output_modalities"],["audio"])
+        self.assertEqual(body["session"]["max_output_tokens"],4096)
+        self.assertEqual(body["session"]["audio"]["input"]["turn_detection"]["eagerness"],"low")
+        self.assertEqual(body["session"]["audio"]["input"]["turn_detection"]["interrupt_response"],False)
+        self.assertIn("COMPLETE spoken answer",body["session"]["instructions"])
+        self.assertNotIn("1-3 sentences",body["session"]["instructions"])
         self.assertEqual(body["session"]["audio"]["output"]["voice"],"marin")
         self.assertEqual(body["session"]["audio"]["input"]["transcription"]["model"],"gpt-transcribe")
         self.assertIn("Armenian letters",body["session"]["audio"]["input"]["transcription"]["prompt"])
         self.assertEqual(body["expires_after"]["seconds"],30)
         self.assertIn("Strong Swearing mode",body["session"]["instructions"])
         self.assertNotIn("sk-server-secret",json.dumps(body))
+
+    def test_realtime_remains_abuse_protected_but_not_beta_two_calls(self):
+        self.assertGreaterEqual(server.REALTIME_HOURLY_LIMIT,12)
+        self.assertLessEqual(server.REALTIME_HOURLY_LIMIT,30)
+        self.assertEqual(server.REALTIME_PROVIDER_MAX_SECONDS,3600)
+        self.assertFalse(hasattr(server,"REALTIME_CLIENT_MAX_SECONDS"))
 
     def test_quota_accepts_new_categories_without_keyerror(self):
         # Regression for the production traceback reported by Vercel.
