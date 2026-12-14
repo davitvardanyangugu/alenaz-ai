@@ -250,7 +250,10 @@ usage = defaultdict(lambda: {"imastun": deque(), "chat": deque(), "image": deque
 UI_TRANSLATION_SOURCE = json.loads((Path(__file__).resolve().parent / "ui_translation_source.json").read_text(encoding="utf-8"))
 ALL_LANGUAGE_NAMES = json.loads((Path(__file__).resolve().parent / "language_names.json").read_text(encoding="utf-8"))
 UI_TRANSLATION_CACHE = {}
-UI_TRANSLATION_LIMIT = 12
+# Each locale now loads in small, independently cached chunks.
+# Retain a per-IP spending/abuse cap while allowing several languages per hour.
+UI_TRANSLATION_LIMIT = 48
+UI_TRANSLATION_PART_SIZE = {"core": 48, "prompts": 18, "lab": 40}
 
 def ui_translation_source_for(section):
     """Only public fixed copy, grouped so the main dashboard loads quickly."""
@@ -846,25 +849,39 @@ def ui_translations():
     """Translate fixed, public interface copy only; never send chat history or user text."""
     try:
         payload = parse_json_payload()
-        if set(payload) not in ({"language"}, {"language", "section"}):
-            raise ValueError("Only language and a public interface section are accepted.")
+        if set(payload) not in ({"language"}, {"language", "section"}, {"language", "section", "part"}):
+            raise ValueError("Only language, public interface section and part are accepted.")
         section = payload.get("section", "core")
-        if not isinstance(section, str) or section not in {"core", "prompts", "lab"}:
+        if not isinstance(section, str) or section not in UI_TRANSLATION_PART_SIZE:
             raise ValueError("Invalid interface section.")
         code = payload.get("language")
         language = validate_language(payload)
-        source = ui_translation_source_for(section)
+        full_source = ui_translation_source_for(section)
+        keys = list(full_source)
+        part_count = (len(keys) + UI_TRANSLATION_PART_SIZE[section] - 1) // UI_TRANSLATION_PART_SIZE[section]
+        part = payload.get("part")
+        if part is not None and (type(part) is not int or not 0 <= part < part_count):
+            raise ValueError("Invalid interface translation part.")
+        if part is None:
+            # Keep older clients compatible; the new frontend always requests chunks.
+            source = full_source
+        else:
+            first = part * UI_TRANSLATION_PART_SIZE[section]
+            selected = keys[first:first + UI_TRANSLATION_PART_SIZE[section]]
+            source = {key: full_source[key] for key in selected}
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
     # Every selectable language can now request interface translation.
     if code == "en":
-        return jsonify({"language": code, "translations": {}})
+        return jsonify({"language": code, "section": section,
+                        "part": part, "part_count": part_count, "translations": {}})
 
-    cache_key = (code, section)
+    cache_key = (code, section, part)
     cached = UI_TRANSLATION_CACHE.get(cache_key)
     if cached is not None:
-        return jsonify({"language": code, "section": section, "translations": cached})
+        return jsonify({"language": code, "section": section,
+                        "part": part, "part_count": part_count, "translations": cached})
 
     client, missing = require_client()
     if missing:
@@ -890,7 +907,10 @@ def ui_translations():
                 "for interface controls, not conversational prose."
             ),
             "input": json.dumps(source, ensure_ascii=False, separators=(",", ":")),
-            "max_output_tokens": 10000 if section == "core" else 7500 if section == "prompts" else 4000,
+            # Small JSON batches avoid overlong generation, truncated JSON and
+            # platform function timeouts. Older unchunked clients remain supported.
+            "max_output_tokens": 5500 if part is not None else
+                                 (10000 if section == "core" else 7500 if section == "prompts" else 4000),
         }
         try:
             response = client.responses.create(**request_args)
@@ -918,13 +938,16 @@ def ui_translations():
             and 0 < len(value.strip()) <= 900
             and all(ord(char) >= 32 or char in "\n\t" for char in value)
         }
-        if len(translated) < len(source) * 0.6:
-            raise ValueError("Incomplete interface translation.")
+        # Accept useful partial batches instead of discarding translated controls.
+        # Missing keys keep their built-in text; a retry can fill gaps later.
+        if not translated:
+            raise ValueError("Empty interface translation.")
         # Limit best-effort process-local cache growth.
         if len(UI_TRANSLATION_CACHE) >= 120:
             UI_TRANSLATION_CACHE.pop(next(iter(UI_TRANSLATION_CACHE)))
         UI_TRANSLATION_CACHE[cache_key] = translated
-        return jsonify({"language": code, "section": section, "translations": translated})
+        return jsonify({"language": code, "section": section, "part": part,
+                        "part_count": part_count, "translations": translated})
     except Exception as exc:
         app.logger.warning("Dashboard translation failed (%s)", type(exc).__name__)
         return jsonify({"error": "Dashboard translation is temporarily unavailable."}), 502
