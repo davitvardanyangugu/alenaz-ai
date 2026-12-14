@@ -375,6 +375,9 @@
   Object.assign(STRINGS.en,{"voicePrivacy":"AI-generated voice. The AI provider processes microphone audio during your call; it is not saved as a chat recording. Alenaz no longer ends calls after ten minutes. The provider may end a session after 60 minutes; reconnect to continue. Voice usage is billed to the API account and subject to anti-abuse protection. Language and accent recognition vary.","guiCallTimer":"Elapsed call time","liveChannelClosed":"The voice connection ended. The provider can close sessions after 60 minutes. Tap Retry call to start a new session.","liveContinuing":"Finishing my answer…","liveAnswerIncomplete":"That answer may have been cut short by the provider. Say 'continue' to hear the rest.","liveTimeLimit":"The provider ended this session. Tap Retry call to continue in a new session.","liveRateLimited":"Too many new call attempts in a short period. Try again later."});
   Object.assign(STRINGS.hy,{"voicePrivacy":"Ձայնը ստեղծվում է AI-ի միջոցով։ Զանգի ընթացքում խոսափողի ձայնը մշակում է AI ծառայությունը, և այն չի պահպանվում որպես զրույցի ձայնագրություն։ Alenaz-ն այլևս զանգը չի ավարտում 10 րոպեից։ Ծառայությունը կարող է ավարտել զանգը 60 րոպեից հետո․ շարունակելու համար կրկին զանգիր։ Ձայնային օգտագործումը վճարովի է API հաշվին, գործում են չարաշահման պաշտպանության սահմանափակումներ։ Լեզվի ճանաչումը կարող է տարբեր լինել։","guiCallTimer":"Զանգի անցած ժամանակը","liveChannelClosed":"Ձայնային կապն ավարտվեց։ Ծառայությունը կարող է զանգն ավարտել 60 րոպեից հետո։ Կրկին միանալու համար սեղմիր «Կրկին զանգել»։","liveContinuing":"Ավարտում եմ պատասխանը…","liveAnswerIncomplete":"Ծառայությունը կարող էր կիսատ թողնել պատասխանը։ Ասա «շարունակիր»՝ մնացածը լսելու համար։","liveTimeLimit":"Ծառայությունն ավարտեց զանգը։ Սեղմիր «Կրկին զանգել»՝ շարունակելու համար։","liveRateLimited":"Կարճ ժամանակում չափազանց շատ զանգեր են սկսվել։ Փորձիր ավելի ուշ։"});
   Object.assign(STRINGS.ru,{"voicePrivacy":"Голос создан ИИ. Во время звонка аудио обрабатывает ИИ-провайдер, оно не сохраняется как запись чата. Alenaz больше не завершает звонок через 10 минут. Провайдер может завершить сеанс через 60 минут — подключитесь снова. Использование голоса оплачивается по тарифу API и защищено от злоупотреблений. Точность распознавания зависит от языка.","guiCallTimer":"Прошло времени","liveChannelClosed":"Голосовое соединение завершилось. Провайдер может закрывать сеансы после 60 минут. Нажмите «Повторить звонок», чтобы продолжить.","liveContinuing":"Заканчиваю ответ…","liveAnswerIncomplete":"Провайдер мог оборвать ответ. Скажите «продолжай», чтобы услышать остальное.","liveTimeLimit":"Провайдер завершил сеанс. Нажмите «Повторить звонок», чтобы продолжить.","liveRateLimited":"Слишком много новых звонков за короткое время. Попробуйте позже."});
+  Object.assign(STRINGS.en,{"voiceQualityLabel":"Live call intelligence","voiceQualityBalanced":"Balanced — faster, lower API cost","voiceQualitySmart":"Smart — stronger AI, higher API cost","voiceQualityHelp":"Smart uses the full Realtime model at substantially higher API cost than Balanced. Choose before starting a call. It may improve reasoning, but facts still need checking, and live web search is unavailable."});
+  Object.assign(STRINGS.hy,{"voiceQualityLabel":"Ձայնային զանգի խելացիություն","voiceQualityBalanced":"Հավասարակշռված — արագ, ավելի էժան","voiceQualitySmart":"Խելացի — ավելի ուժեղ AI, ավելի բարձր արժեք","voiceQualityHelp":"«Խելացի» տարբերակն օգտագործում է ամբողջական Realtime մոդելը և զգալիորեն ավելի շատ API միջոցներ է ծախսում։ Ընտրիր մինչև զանգելը։ Պատասխանները կարող են ավելի լավը լինել, բայց փաստերը պետք է ստուգել․ ուղիղ վեբ որոնում չկա։"});
+  Object.assign(STRINGS.ru,{"voiceQualityLabel":"Интеллект голосового звонка","voiceQualityBalanced":"Сбалансированный — быстрее и дешевле","voiceQualitySmart":"Умный — более мощный ИИ, дороже","voiceQualityHelp":"Умный режим использует полную модель Realtime и существенно дороже сбалансированного. Выберите его до звонка. Ответы могут стать лучше, но факты стоит проверять: поиск в интернете во время звонка недоступен."});
   // Keep reviewed translations separate from AI translations across multiple UI sections.
   const REVIEWED = {hy:{...STRINGS.hy},ru:{...STRINGS.ru}};
   // Instant core dashboard labels for common languages, before the full async translation.
@@ -527,7 +530,7 @@
     const intro = $("langScreenDescription");
     if(intro) intro.textContent = ui("languageSub");
   }
-  const CACHE_PREFIX = "alenaz_dashboard_locale_v8_";
+  const CACHE_PREFIX = "alenaz_dashboard_locale_v9_";
   const I18N_EXCEPTIONS = new Set(["en"]);
   const sectionRequests = new Map();
   const sectionControllers = new Map();
@@ -546,14 +549,14 @@
     try {
       const raw = localStorage.getItem(CACHE_PREFIX + encodeURIComponent(language+":"+section));
       const parsed = raw ? JSON.parse(raw) : null;
-      return parsed && parsed.version === 8 && parsed.translations && typeof parsed.translations === "object"
+      return parsed && parsed.version === 9 && parsed.translations && typeof parsed.translations === "object"
         ? parsed.translations : null;
     } catch (_) { return null; }
   }
   function saveTranslationCache(language,section,translations) {
     try {
       localStorage.setItem(CACHE_PREFIX + encodeURIComponent(language+":"+section),
-        JSON.stringify({version:8,translations}));
+        JSON.stringify({version:9,translations}));
     } catch (_) { /* Browser storage is optional; the translation still works. */ }
   }
   function applyRemoteTranslations(language,values) {
