@@ -89,6 +89,25 @@ class VoiceLiveTests(unittest.TestCase):
             self.assertIn("there is no live web research tool connected", prompt)
             self.assertIn("reconsider it", prompt)
 
+    def test_voice_ui_language_is_only_fallback_for_unclear_speech(self):
+        with patch.object(server,"get_api_key",return_value="sk-test"), \
+             patch.object(server,"urlopen",return_value=FakeSecretResponse()) as opened:
+            reply=self.browser.post("/api/voice/realtime_session",json={
+                "voice":"marin","mode":"auto","quality":"balanced","language":"hy"
+            })
+        self.assertEqual(reply.status_code,200)
+        instructions=json.loads(opened.call_args.args[0].data)["session"]["instructions"]
+        self.assertIn("selected interface language is Armenian",instructions)
+        self.assertIn("actual language",instructions)
+
+    def test_invalid_voice_ui_language_fails_before_provider(self):
+        with patch.object(server,"get_api_key",side_effect=AssertionError("invalid language reached API")):
+            for invalid in [[],None,"invent-your-own!",123]:
+                reply=self.browser.post("/api/voice/realtime_session",json={
+                    "voice":"marin","mode":"auto","quality":"balanced","language":invalid
+                })
+                self.assertEqual(reply.status_code,400)
+
     def test_invalid_realtime_voice_quality_fails_before_issuing_token(self):
         for quality in ("ultra", "", [], None, True, {"x": 1}):
             with self.subTest(quality=repr(quality)):
