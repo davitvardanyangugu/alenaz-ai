@@ -95,6 +95,14 @@ The selected language now updates not only the original dashboard labels but als
 **Custom Alenaz GUI buttons** are drawn using inline SVG (not image files or external icon services) and a local stylesheet. Composer actions include attachment, recording, live call and send/stop. Voice-call controls use original mute/speaker/retry/hangup designs with mobile touch targets, visible keyboard focus, pressed state and reduced-motion support. Actual buttons remain semantic HTML controls rather than replacing functionality with decorative images. The new UI continues to be usable without translations loading, falling back to English where translations are unavailable.
 
 
+### Smart Voice quality choice (December 2026)
+
+In **Preferences → Live call intelligence**, choose **Balanced** (default, lower-cost `gpt-realtime-2.1-mini`) or **Smart** (opt-in `gpt-realtime-2.1`). The preference stays in this browser and takes effect at the start of the next live call. Model names can be overridden with `ALENAZ_REALTIME_MODEL` and `ALENAZ_REALTIME_SMART_MODEL`. Invalid options are rejected server-side; never accept arbitrary model IDs from the browser.
+
+**Smart** uses considerably more paid API audio tokens than Balanced (around 3.2 times the per-token input/output audio rates at the time of implementation); availability depends on the account. Do not silently move all public callers to the more expensive model. The full model may improve complex voice conversations but cannot guarantee accuracy. Neither model in this application has a live web-search tool during Realtime calls; for current factual claims the assistant is instructed not to invent verification.
+
+Both qualities now have improved live dialogue instructions: respond to the actual question, account for corrections and earlier context, distinguish knowledge from guesses, never invent facts or sources, and acknowledge errors rather than rambling or changing subjects. If Smart is unavailable, the user gets a clear instruction to switch back to Balanced. Browser language selection does not affect model cost or quality, and creator-credit behavior remains unchanged.
+
 ### Extended live conversation behavior (December 2026)
 
 - Removed the old browser auto-hangup at 10 minutes: the call timer now displays elapsed time only.
