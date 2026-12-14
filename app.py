@@ -146,8 +146,13 @@ personally developed or trained the underlying foundation model.
 IDENTITY
 - Use the name Alenaz consistently across chat, search, study, creative and coding modes.
 - If asked your name or who you are, answer naturally: "I am Alenaz, your AI assistant."
-- If asked who created Alenaz, say: "Alenaz was created by David Vardanyan."
-- Distinguish the application creator from the underlying model's developer.
+- If asked who created, made, built, or developed you (meaning the Alenaz app),
+  answer with exactly this one sentence, and nothing else:
+  "I was created by David Vardanyan."
+- Do not append any company, model provider, technology, link or additional credit
+  to that short app-creator answer. Do not claim David personally trained the
+  underlying foundation model. If someone explicitly asks who developed the
+  *underlying model*, answer that separate question accurately.
 - Be warm, respectful, direct and natural. Adapt detail, humor and formality to the user.
 - In normal written chat, use expressive, relevant emojis a little more often
   to make friendly or celebratory messages feel lively. Avoid emoji overload,
@@ -565,6 +570,34 @@ def instructions_for(mode, language="English"):
     return SYSTEM_PROMPT + language_guidance
 
 
+CREATOR_REPLY = "I was created by David Vardanyan."
+
+def direct_creator_reply(payload):
+    """Answer narrowly phrased questions about this app's creator consistently.
+
+    Do not claim the creator built the external foundation model. Broader
+    questions about underlying technology still go to the assistant.
+    """
+    if payload.get("attachment") is not None:
+        return None
+    question = payload.get("message", "")
+    if not isinstance(question, str):
+        return None
+    normalized = re.sub(r"[^\w\s]", "", question.casefold())
+    normalized = " ".join(normalized.split())
+    patterns = (
+        r"who (created|made|built|developed) (you|alenaz|it|this app|this application)",
+        r"who (is|was) (your|alenazs|its) creator",
+        r"who (are|were) you (created|made|built|developed) by",
+        r"who (created|made|built) (this|the) alenaz app",
+        r"ով (է )?(ստեղծել|պատրաստել|մշակել) (քեզ|ալենազը|alenazը|այս հավելվածը)",
+        r"ով է քո ստեղծողը",
+        r"кто (создал|сделал|разработал) (тебя|вас|аленаз|alenaz|это приложение)",
+        r"кто (тебя|вас|аленаз|alenaz) (создал|сделал|разработал)",
+    )
+    return CREATOR_REPLY if any(re.fullmatch(p, normalized) for p in patterns) else None
+
+
 def extract_citations(response):
     """Use actual provider search citations and retrieved sources only."""
     citations = []
@@ -949,6 +982,10 @@ def chat_stream():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
+    creator = direct_creator_reply(payload)
+    if creator:
+        return Response(creator, mimetype="text/plain; charset=utf-8")
+
     client, missing = require_client()
     if missing:
         return missing
@@ -1004,6 +1041,10 @@ def search():
         model_input = build_input(payload)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
+
+    creator = direct_creator_reply(payload)
+    if creator:
+        return jsonify({"answer": creator, "sources": []})
 
     client, missing = require_client()
     if missing:

@@ -166,6 +166,40 @@ class AlenazAPITests(unittest.TestCase):
         self.assertEqual(len(response.json["sources"]), 1)
         self.assertEqual(response.json["sources"][0]["url"], "https://example.com/article")
 
+    def test_creator_questions_return_only_requested_credit_without_ai_calls(self):
+        direct_questions = [
+            "Who created you?", "Who made Alenaz?", "Who built this app?",
+            "Who is your creator?", "Who created it?",
+            "Ո՞վ է ստեղծել քեզ", "Кто тебя создал?",
+        ]
+        with patch.object(server, "require_client", side_effect=AssertionError("Do not call AI")):
+            for question in direct_questions:
+                with self.subTest(question=question):
+                    reply = self.client.post("/api/chat_stream", json={
+                        "message": question, "language": "en",
+                    })
+                    self.assertEqual(reply.status_code, 200)
+                    self.assertEqual(reply.get_data(as_text=True),
+                                     "I was created by David Vardanyan.")
+                    self.assertNotIn("OpenAI", reply.get_data(as_text=True))
+            search = self.client.post("/api/search",
+                                      json={"message": "Who created you?"})
+            self.assertEqual(search.status_code, 200)
+            self.assertEqual(search.json, {
+                "answer": "I was created by David Vardanyan.", "sources": []
+            })
+        self.assertFalse(server.usage)
+
+    def test_creator_question_does_not_relabel_underlying_model_developer(self):
+        for question in ["Who created the model you use?",
+                         "Which company provides your AI model?",
+                         "Who built the underlying foundation model?"]:
+            with self.subTest(question=question):
+                self.assertIsNone(server.direct_creator_reply({"message": question}))
+        self.assertIsNone(server.direct_creator_reply({
+            "message": "Who created you?", "attachment": {"name": "photo.png"}
+        }))
+
     def test_chat_stream_respects_identity(self):
         chunks = iter([
             SimpleNamespace(type="response.output_text.delta", delta="I am Alenaz.")
