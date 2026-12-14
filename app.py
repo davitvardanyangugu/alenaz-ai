@@ -72,7 +72,9 @@ STT_MODEL = os.getenv("ALENAZ_STT_MODEL", "gpt-transcribe")
 TTS_HOURLY_LIMIT = int(os.getenv("ALENAZ_TTS_HOURLY_LIMIT", "6"))
 STT_HOURLY_LIMIT = int(os.getenv("ALENAZ_STT_HOURLY_LIMIT", "6"))
 REALTIME_MODEL = os.getenv("ALENAZ_REALTIME_MODEL", "gpt-realtime-2.1-mini")
-REALTIME_HOURLY_LIMIT = min(max(int(os.getenv("ALENAZ_REALTIME_HOURLY_LIMIT", "2")), 1), 4)
+# Repeated calls are practical, but this is a public paid API: retain an abuse-only
+# token-issuance rate guard instead of the old 2 sessions/hour beta limit.
+REALTIME_HOURLY_LIMIT = min(max(int(os.getenv("ALENAZ_REALTIME_HOURLY_LIMIT", "12")), 12), 30)
 VOICE_OPTIONS = frozenset({"marin", "cedar", "coral", "alloy", "sage", "nova"})
 ARMENIAN_VOICE_VARIANTS = frozenset({"auto", "eastern", "western"})
 
@@ -97,8 +99,9 @@ def armenian_voice_guidance(variant):
     return ("When responding in Armenian, listen for the speaker's Eastern or Western "
             "Armenian variant and try to match it without translating to English.")
 MAX_AUDIO_UPLOAD_BYTES = 2 * 1024 * 1024
-# The browser ends live calls after ten minutes. This is not a provider-side billing cap.
-REALTIME_CLIENT_MAX_SECONDS = 600
+# No application-side countdown terminates a call. The Realtime provider
+# currently caps an individual connection at about 60 minutes.
+REALTIME_PROVIDER_MAX_SECONDS = 3600
 MAX_SPOKEN_CHARS = 1300
 
 
@@ -1139,8 +1142,13 @@ def realtime_session():
         mode, "the speaker's current language (automatically recognize and follow "
               "language changes between spoken turns)"
     ) + (
-        "\n\nFor live audio, answer naturally and concisely (usually 1-3 sentences), "
-        "listen closely and let the speaker interrupt. This is a spoken conversation. "
+        "\n\nFor live audio, give a COMPLETE spoken answer to the user's actual request. "
+        "For straightforward questions a brief answer is fine; for explanations, "
+        "stories, lists, lessons or requests to go into detail, speak as long as "
+        "needed to cover all requested points, with coherent paragraphs and a "
+        "complete ending. Do not abruptly stop in the middle of a sentence or "
+        "skip important requested details to keep a 1-3 sentence length. "
+        "Speak naturally and give the user time to finish their thought. "
         "Always respond in the latest spoken language. When producing an audio transcript, "
         "use that language's own writing system (Armenian letters for Armenian, Cyrillic "
         "for Russian, Arabic script for Arabic, etc). NEVER translate or romanize a "
@@ -1154,7 +1162,10 @@ def realtime_session():
             "model": REALTIME_MODEL,
             "instructions": instructions,
             "output_modalities": ["audio"],
-            "max_output_tokens": 300,
+            # Original 300-token limit routinely cut spoken answers mid-thought.
+            # Raise to the supported maximum per response; provider billing
+            # remains metered and provider session limits still apply.
+            "max_output_tokens": 4096,
             "audio": {
                 "input": {
                     "transcription": {
@@ -1168,8 +1179,8 @@ def realtime_session():
                         ),
                     },
                     "turn_detection": {
-                        "type": "semantic_vad", "eagerness": "medium",
-                        "create_response": True, "interrupt_response": True,
+                        "type": "semantic_vad", "eagerness": "low",
+                        "create_response": True, "interrupt_response": False,
                     },
                 },
                 "output": {"voice": voice},
@@ -1198,7 +1209,7 @@ def realtime_session():
         if not isinstance(token, str) or not token.startswith("ek_"):
             raise ValueError("Provider returned no ephemeral token.")
         return jsonify({"client_secret": token, "model": REALTIME_MODEL,
-                        "max_seconds": REALTIME_CLIENT_MAX_SECONDS})
+                        "provider_max_seconds": REALTIME_PROVIDER_MAX_SECONDS})
     except Exception as exc:
         app.logger.warning("Realtime voice session failed (%s)", type(exc).__name__)
         return jsonify({

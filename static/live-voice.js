@@ -8,10 +8,9 @@ const retryButton=$("retryLiveVoice"),speakerButton=$("enableLiveAudio");
 const statusLabel=$("liveVoiceState"),caption=$("liveVoiceCaption");
 const player=$("liveVoiceAudio"),timerLabel=$("liveVoiceTimer");
 
-const DEFAULT_SECONDS=600;
-let peer=null,media=null,channel=null,abort=null,expiryTimer=null;
+let peer=null,media=null,channel=null,abort=null;
 let ticker=null,connectionTimer=null,active=false,connecting=false,muted=false;
-let generation=0,started=0,assistantText="";
+let generation=0,started=0,assistantText="",assistantContinuations=0;
 const t=key=>window.AlenazLanguages?.translate?.(key)||key;
 let currentStatusKey="liveConnecting",captionKey=null,lastSpeaker=null,lastSpokenText="";
 function status(key){currentStatusKey=key;if(statusLabel)statusLabel.textContent=t(key);}
@@ -43,7 +42,7 @@ function display(speaker,text){
   if(value){captionKey=null;lastSpeaker=speaker;lastSpokenText=value;caption.textContent=t(speaker)+": "+value;}
 }
 function timeDisplay(seconds=0){
-  if(timerLabel)timerLabel.textContent=formatTime(seconds)+" / "+formatTime(DEFAULT_SECONDS);
+  if(timerLabel)timerLabel.textContent=formatTime(seconds);
 }
 function setUi(show){
   visible(dialog,show);
@@ -54,7 +53,6 @@ function setUi(show){
   muted=false;
 }
 function clean(){
-  if(expiryTimer){clearTimeout(expiryTimer);expiryTimer=null;}
   if(ticker){clearInterval(ticker);ticker=null;}
   if(connectionTimer){clearTimeout(connectionTimer);connectionTimer=null;}
   if(abort){abort.abort();abort=null;}
@@ -66,7 +64,7 @@ function clean(){
     try{player.pause();}catch(_){}
     player.srcObject=null;
   }
-  connecting=false;active=false;started=0;
+  connecting=false;active=false;started=0;assistantContinuations=0;
 }
 function end(reason){
   generation++;
@@ -96,6 +94,7 @@ function handleEvent(raw){
     case "session.updated":
       status("liveConnected");break;
     case "input_audio_buffer.speech_started":
+      assistantContinuations=0;
       status("liveListening");break;
     case "input_audio_buffer.speech_stopped":
       status("liveThinking");break;
@@ -111,8 +110,29 @@ function handleEvent(raw){
     case "response.output_audio_transcript.done":
     case "response.audio_transcript.done":
       display("Alenaz",event.transcript||assistantText);break;
-    case "response.done":
-      status("liveYourTurn");break;
+    case "response.done": {
+      const incomplete=event.response?.status==="incomplete" &&
+        event.response?.status_details?.reason==="max_output_tokens";
+      // A lengthy answer may still reach the model's hard per-response token
+      // ceiling. Attempt one in-conversation continuation rather than cutting
+      // off. Never retry indefinitely or on unrelated failures.
+      if(incomplete && assistantContinuations<1 && channel?.readyState==="open"){
+        assistantContinuations++;
+        status("liveContinuing");
+        try{
+          channel.send(JSON.stringify({
+            type:"response.create",
+            response:{
+              output_modalities:["audio"],
+              instructions:"Continue the immediately preceding unfinished answer without repeating the beginning. Finish the explanation coherently, in the same spoken language, and end complete sentences."
+            }
+          }));
+        }catch(_){status("liveAnswerIncomplete");}
+      }else{
+        status(incomplete?"liveAnswerIncomplete":"liveYourTurn");
+      }
+      break;
+    }
     case "error":
       status("liveAudioError");break;
   }
@@ -245,16 +265,10 @@ async function start(){
     connecting=false;active=true;started=Date.now();
     setUi(true);
     status("liveConnected");
-    // Client-side duration limit, not a provider-level spending or session cap.
-    const maxSeconds=Math.min(600,Math.max(60,Number(response.max_seconds)||DEFAULT_SECONDS));
-    const until=Date.now()+maxSeconds*1000;
-    const tick=()=>{
-      const elapsed=Math.floor((Date.now()-started)/1000);
-      timeDisplay(elapsed);
-      if(Date.now()>=until)end("liveTimeLimit");
-    };
+    // Display elapsed time only; do not end the call at an arbitrary browser
+    // countdown. The provider may end its own session after up to 60 minutes.
+    const tick=()=>timeDisplay(Math.floor((Date.now()-started)/1000));
     ticker=setInterval(tick,1000);tick();
-    expiryTimer=setTimeout(()=>end("liveTimeLimit"),maxSeconds*1000);
   }catch(error){
     if(id!==generation)return;
     const valid=new Set(["liveVoiceStartFailed","liveRateLimited","liveInvalidToken","liveProviderFailed","liveIceTimeout"]);
