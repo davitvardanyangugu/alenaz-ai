@@ -7,6 +7,22 @@ const closeButton=$("endLiveVoice"),muteButton=$("muteLiveVoice");
 const retryButton=$("retryLiveVoice"),speakerButton=$("enableLiveAudio");
 const statusLabel=$("liveVoiceState"),caption=$("liveVoiceCaption");
 const player=$("liveVoiceAudio"),timerLabel=$("liveVoiceTimer");
+const qualityChoice=$("liveVoiceQuality");
+const qualityKey="alenaz_voice_quality_v1";
+const allowedQualities=new Set(["balanced","smart"]);
+let voiceQuality="balanced";
+try{
+  const saved=window.localStorage?.getItem(qualityKey);
+  if(allowedQualities.has(saved))voiceQuality=saved;
+}catch(_){}
+if(qualityChoice){
+  qualityChoice.value=voiceQuality;
+  qualityChoice.addEventListener("change",()=>{
+    if(!allowedQualities.has(qualityChoice.value))return;
+    voiceQuality=qualityChoice.value;
+    try{window.localStorage?.setItem(qualityKey,voiceQuality);}catch(_){}
+  });
+}
 
 let peer=null,media=null,channel=null,abort=null;
 let ticker=null,connectionTimer=null,active=false,connecting=false,muted=false;
@@ -197,7 +213,8 @@ async function start(){
       body:JSON.stringify({
         mode:$("modeSelect")?.value||"auto",
         voice:window.AlenazVoice?.selected?.()||"marin",
-        armenian_variant:window.AlenazVoice?.armenianVariant?.()||"auto"
+        armenian_variant:window.AlenazVoice?.armenianVariant?.()||"auto",
+        quality:voiceQuality
       })
     },15000);
     const response=await session.json().catch(()=>({}));
@@ -298,5 +315,5 @@ document.addEventListener?.("visibilitychange",()=>{
   if(player.paused){visible(speakerButton,true);status("liveAudioInterrupted");}
 });
 refreshLanguage();
-window.AlenazLiveVoice={isActive:()=>connecting||active,end};
+window.AlenazLiveVoice={isActive:()=>connecting||active,end,quality:()=>voiceQuality};
 })();
