@@ -398,5 +398,9 @@
   "chatModeSwear": "Strong swearing",
   "chatChooseMode": "Choose chat mode",
   "liveContinuing": "Finishing my answer…",
-  "liveAnswerIncomplete": "That answer may have been cut short by the provider. Say 'continue' to hear the rest."
+  "liveAnswerIncomplete": "That answer may have been cut short by the provider. Say 'continue' to hear the rest.",
+  "voiceQualityLabel": "Live call intelligence",
+  "voiceQualityBalanced": "Balanced — faster, lower API cost",
+  "voiceQualitySmart": "Smart — stronger AI, higher API cost",
+  "voiceQualityHelp": "Smart uses the full Realtime model at substantially higher API cost than Balanced. Choose before starting a call. It may improve reasoning, but facts still need checking, and live web search is unavailable."
 }
