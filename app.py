@@ -72,6 +72,9 @@ STT_MODEL = os.getenv("ALENAZ_STT_MODEL", "gpt-transcribe")
 TTS_HOURLY_LIMIT = int(os.getenv("ALENAZ_TTS_HOURLY_LIMIT", "6"))
 STT_HOURLY_LIMIT = int(os.getenv("ALENAZ_STT_HOURLY_LIMIT", "6"))
 REALTIME_MODEL = os.getenv("ALENAZ_REALTIME_MODEL", "gpt-realtime-2.1-mini")
+# The higher-quality model is opt-in because audio output costs substantially more.
+REALTIME_SMART_MODEL = os.getenv("ALENAZ_REALTIME_SMART_MODEL", "gpt-realtime-2.1")
+REALTIME_QUALITY_OPTIONS = frozenset({"balanced", "smart"})
 # Repeated calls are practical, but this is a public paid API: retain an abuse-only
 # token-issuance rate guard instead of the old 2 sessions/hour beta limit.
 REALTIME_HOURLY_LIMIT = min(max(int(os.getenv("ALENAZ_REALTIME_HOURLY_LIMIT", "12")), 12), 30)
@@ -1116,8 +1119,12 @@ def image():
 def realtime_session():
     try:
         payload = parse_json_payload()
-        if not {"mode", "voice"} <= set(payload) or set(payload) - {"mode", "voice", "armenian_variant"}:
-            raise ValueError("Only voice, tone mode and Armenian variant are accepted.")
+        if not {"mode", "voice"} <= set(payload) or set(payload) - {"mode", "voice", "armenian_variant", "quality"}:
+            raise ValueError("Only voice, tone mode, Armenian variant and voice quality are accepted.")
+        quality = payload.get("quality", "balanced")
+        if not isinstance(quality, str) or quality not in REALTIME_QUALITY_OPTIONS:
+            raise ValueError("Invalid voice quality selection.")
+        realtime_model = REALTIME_SMART_MODEL if quality == "smart" else REALTIME_MODEL
         variant = voice_armenian_variant(payload)
         mode = validate_mode(payload)
         voice = payload.get("voice")
@@ -1149,6 +1156,22 @@ def realtime_session():
         "complete ending. Do not abruptly stop in the middle of a sentence or "
         "skip important requested details to keep a 1-3 sentence length. "
         "Speak naturally and give the user time to finish their thought. "
+        "Before replying, identify what the speaker actually asked, including "
+        "their latest corrections and the relevant earlier turns. Answer that "
+        "question directly instead of changing subjects or filling time with "
+        "irrelevant commentary. For factual claims, distinguish known facts from "
+        "guesses. Do not invent historical dates, people, studies, statistics, "
+        "quotes, software capabilities, or events. If you are not sure, say so "
+        "in one clear sentence, and ask a short useful follow-up or explain "
+        "how to verify it. Never pretend that you looked something up online "
+        "during this call: there is no live web research tool connected. "
+        "For maths or logical questions, verify the steps before speaking the "
+        "conclusion. If the user says your answer is wrong, reconsider it "
+        "without defensiveness; correct the mistake and clearly identify what "
+        "changed. Do not repeat filler, randomly improvise, make up narratives "
+        "in non-creative answers, or answer a different question. If speech "
+        "was unclear, confirm the misunderstood words instead of confidently "
+        "responding to something unrelated. "
         "Always respond in the latest spoken language. When producing an audio transcript, "
         "use that language's own writing system (Armenian letters for Armenian, Cyrillic "
         "for Russian, Arabic script for Arabic, etc). NEVER translate or romanize a "
@@ -1159,7 +1182,7 @@ def realtime_session():
         "expires_after": {"anchor": "created_at", "seconds": 30},
         "session": {
             "type": "realtime",
-            "model": REALTIME_MODEL,
+            "model": realtime_model,
             "instructions": instructions,
             "output_modalities": ["audio"],
             # Original 300-token limit routinely cut spoken answers mid-thought.
@@ -1208,7 +1231,8 @@ def realtime_session():
         token = result.get("value")
         if not isinstance(token, str) or not token.startswith("ek_"):
             raise ValueError("Provider returned no ephemeral token.")
-        return jsonify({"client_secret": token, "model": REALTIME_MODEL,
+        return jsonify({"client_secret": token, "model": realtime_model,
+                        "quality": quality,
                         "provider_max_seconds": REALTIME_PROVIDER_MAX_SECONDS})
     except Exception as exc:
         app.logger.warning("Realtime voice session failed (%s)", type(exc).__name__)
