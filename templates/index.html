@@ -182,7 +182,7 @@
       <h2 id="liveVoiceTitle" data-alenaz-i18n="voiceTitle">Talk live with Alenaz</h2>
       <div class="live-voice-orb" aria-hidden="true"><span>✦</span></div>
       <p id="liveVoiceState" role="status" aria-live="polite">Connecting…</p>
-      <p id="liveVoiceTimer" class="live-voice-timer" data-alenaz-i18n-aria="guiCallTimer" aria-label="Call elapsed and maximum time">00:00 / 10:00</p>
+      <p id="liveVoiceTimer" class="live-voice-timer" data-alenaz-i18n-aria="guiCallTimer" aria-label="Elapsed call time">00:00</p>
       <p id="liveVoiceCaption" class="live-voice-caption notranslate" translate="no" lang="und">Talk naturally in your language. Alenaz will answer aloud.</p>
       <audio id="liveVoiceAudio" autoplay playsinline aria-label="Alenaz AI live audio"></audio>
       <div class="live-voice-audio-actions"><button type="button" id="enableLiveAudio" class="live-voice-speaker alenaz-gui-button hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H2v6h4l5 4V5Zm4 4a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg><span class="gui-button-label" data-alenaz-i18n="guiSpeaker">Enable speaker</span></button><button type="button" id="retryLiveVoice" class="live-voice-retry alenaz-gui-button hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg><span class="gui-button-label" data-alenaz-i18n="guiRetryCall">Retry call</span></button></div>
@@ -190,7 +190,7 @@
         <button type="button" id="muteLiveVoice" class="live-voice-mute alenaz-gui-button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg><span class="gui-button-label" data-alenaz-i18n="guiMute">Mute mic</span></button>
         <button type="button" id="endLiveVoice" class="live-voice-end alenaz-gui-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.4 14.1a15.5 15.5 0 0 1 17.2 0 2.3 2.3 0 0 1 .9 2.1l-.3 2.1a2 2 0 0 1-2.3 1.7l-3.1-.6a2 2 0 0 1-1.6-2v-1.2a12 12 0 0 0-4.4 0v1.2a2 2 0 0 1-1.6 2l-3.1.6a2 2 0 0 1-2.3-1.7l-.3-2.1a2.3 2.3 0 0 1 .9-2.1Z"/></svg><span class="gui-button-label" data-alenaz-i18n="guiEndCall">End call</span></button>
       </div>
-      <p class="live-voice-note" data-alenaz-i18n="voicePrivacy">AI-generated voice. Your microphone audio is processed by the AI provider during the call; it is not saved as a chat recording. Calls have a ten-minute browser limit and hourly limits. Language and accent recognition vary.</p>
+      <p class="live-voice-note" data-alenaz-i18n="voicePrivacy">AI-generated voice. Your microphone audio is processed by the AI provider during the call; it is not saved as a chat recording. No ten-minute browser cutoff. Provider sessions can end after 60 minutes. Voice calls incur API usage charges and anti-abuse protections. Language and accent recognition vary.</p>
     </div>
   </div>
 
@@ -393,8 +393,8 @@
 
   <script src="{{ url_for('static', filename='app.js') }}?v=chat-first-v1"></script>
   <script src="{{ url_for('static', filename='voice-ai.js') }}?v=armenian-voice-v5" defer></script>
-  <script src="{{ url_for('static', filename='live-voice.js') }}?v=armenian-voice-v4" defer></script>
-  <script src="{{ url_for('static', filename='languages.js') }}?v=chat-first-v7"></script>
+  <script src="{{ url_for('static', filename='live-voice.js') }}?v=longvoice-v5" defer></script>
+  <script src="{{ url_for('static', filename='languages.js') }}?v=longvoice-v8"></script>
   <script src="{{ url_for('static', filename='studio.js') }}?v=studio-v4" defer></script>
   <script src="{{ url_for('static', filename='chat-first.js') }}?v=chat-first-v1" defer></script>
   <script src="{{ url_for('static', filename='library.js') }}?v=library-i18n-v2" defer></script>
