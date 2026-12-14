@@ -1147,12 +1147,13 @@ def image():
 def realtime_session():
     try:
         payload = parse_json_payload()
-        if not {"mode", "voice"} <= set(payload) or set(payload) - {"mode", "voice", "armenian_variant", "quality"}:
-            raise ValueError("Only voice, tone mode, Armenian variant and voice quality are accepted.")
+        if not {"mode", "voice"} <= set(payload) or set(payload) - {"mode", "voice", "armenian_variant", "quality", "language"}:
+            raise ValueError("Only voice, tone mode, Armenian variant, voice quality and UI language are accepted.")
         quality = payload.get("quality", "balanced")
         if not isinstance(quality, str) or quality not in REALTIME_QUALITY_OPTIONS:
             raise ValueError("Invalid voice quality selection.")
         realtime_model = REALTIME_SMART_MODEL if quality == "smart" else REALTIME_MODEL
+        preferred_ui_language = validate_language(payload) if "language" in payload else "English"
         variant = voice_armenian_variant(payload)
         mode = validate_mode(payload)
         voice = payload.get("voice")
@@ -1205,6 +1206,12 @@ def realtime_session():
         "for Russian, Arabic script for Arabic, etc). NEVER translate or romanize a "
         "speaker's words into English unless they explicitly request translation. "
         + armenian_voice_guidance(variant)
+    ) + (
+        "\n\nThe app's selected interface language is " + preferred_ui_language + ". "
+        "This is a fallback hint for unclear or very short speech. If the speaker "
+        "clearly speaks a different language, always reply in the speaker's "
+        "actual language. Never translate their words merely because the "
+        "interface uses another language."
     )
     configuration = {
         "expires_after": {"anchor": "created_at", "seconds": 30},
