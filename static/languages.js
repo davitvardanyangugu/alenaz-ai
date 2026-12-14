@@ -718,6 +718,14 @@
     const code=normalize(value);
     if(value !== code) return;
     settings.language=code;
+    // A quick language switch must cancel old requests, not spend API credits
+    // translating a language the user has already left.
+    for(const [requestKey,controller] of sectionControllers){
+      if(!requestKey.startsWith(code+":")){
+        controller.abort();
+        sectionControllers.delete(requestKey);
+      }
+    }
     saveJSON(SETTINGS_KEY,settings);
     updateLanguageUI();
     window.dispatchEvent(new CustomEvent("alenaz:language-changed",{detail:{language:code}}));
