@@ -95,18 +95,38 @@ def get_api_key():
         return ""
 
 
+def uses_private_model():
+    return os.getenv("VERCEL_ENV") == "preview" or bool(os.getenv("ALENAZ_MODEL_BASE_URL"))
+
+
+def private_model_url():
+    url = os.getenv("ALENAZ_MODEL_BASE_URL", "").strip()
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower().rstrip(".")
+    if (parts.scheme != "https" or not host or parts.username or parts.password
+            or host == "openai.com" or host.endswith(".openai.com") or parts.query or parts.fragment):
+        return None
+    return url
+
+
 def get_client():
-    """Create/reuse an OpenAI client without ever exposing the secret."""
     global _client, _client_key
 
-    api_key = get_api_key()
-    if not api_key:
-        return None
+    if uses_private_model():
+        base_url = private_model_url()
+        api_key = os.getenv("ALENAZ_MODEL_API_KEY", "").strip()
+        if not base_url or not api_key or not os.getenv("ALENAZ_MODEL", "").strip():
+            return None
+    else:
+        base_url = None
+        api_key = get_api_key()
+        if not api_key:
+            return None
 
-    if _client is None or _client_key != api_key:
-        _client = OpenAI(api_key=api_key)
-        _client_key = api_key
-
+    settings = (base_url, api_key)
+    if _client is None or _client_key != settings:
+        _client = OpenAI(api_key=api_key, base_url=base_url)
+        _client_key = settings
     return _client
 
 SYSTEM_PROMPT = """
@@ -237,6 +257,8 @@ def take_quota(kind, limit, window_seconds):
 
 def require_client():
     current_client = get_client()
+    if current_client is None and uses_private_model():
+        return None, (jsonify({"error": "The Alenaz model server is not configured yet."}), 503)
     if current_client is None:
         return None, (
             jsonify({
@@ -631,7 +653,7 @@ def request_too_large(error):
 def health():
     return jsonify({
         "name": "Alenaz",
-        "configured": bool(get_api_key()),
+        "configured": get_client() is not None,
         "chat_model": CHAT_MODEL,
         "image_model": IMAGE_MODEL,
         "hourly_limit": CHAT_LIMIT,
