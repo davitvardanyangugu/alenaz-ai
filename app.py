@@ -374,7 +374,7 @@ def validate_language(payload):
     if language.startswith("custom:"):
         name = language[len("custom:"):]
         if (2 <= len(name) <= 60 and name[0].isalpha()
-                and all(char.isalpha() or char.isspace() or char in "-'’" for char in name)
+                and all(char.isalpha() or char == " " or char in "-'’" for char in name)
                 and name == name.strip()):
             return name
     raise ValueError("Invalid language selection.")
@@ -953,7 +953,8 @@ def ui_translations():
         if not isinstance(data, dict):
             raise ValueError("Translation response was not an object.")
         translated = {
-            key: value.strip()
+            # Preserve intentional trailing spaces in UI fragments such as "become ".
+            key: value
             for key, value in data.items()
             if key in source
             and isinstance(value, str)
