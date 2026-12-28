@@ -19,7 +19,7 @@ class AlenazVoiceTests(unittest.TestCase):
     def fake_provider(self):
         return SimpleNamespace(
             audio=SimpleNamespace(
-                speech=SimpleNamespace(create=MagicMock(return_value=io.BytesIO(b"fake-mp3-data"))),
+                speech=SimpleNamespace(create=MagicMock(side_effect=lambda **kwargs: io.BytesIO(b"fake-mp3-data"))),
                 transcriptions=SimpleNamespace(create=MagicMock(
                     return_value=SimpleNamespace(text="Բարև, Alenaz!")))
             )
