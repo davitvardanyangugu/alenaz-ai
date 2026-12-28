@@ -15,6 +15,10 @@ from urllib.request import Request as URLRequest, urlopen
 from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, render_template, request, session, stream_with_context
 from openai import OpenAI
+from alenaz_inference import (
+    BACKENDS, chat_backend, create_ollama_client, get_ollama_settings,
+    self_hosted_configured, to_chat_messages, stream_ollama, complete_ollama,
+)
 from paypal_sandbox import verify_sandbox_plan, verify_test_subscription
 
 try:
@@ -655,6 +659,7 @@ def reject_cross_origin_api_posts():
     if request.method != "POST" or request.path not in {
         "/api/chat_stream", "/api/search", "/api/image", "/api/ui_translations",
         "/api/voice/speak", "/api/voice/transcribe", "/api/voice/realtime_session",
+        "/api/v1/chat/completions",
         "/api/paypal/public-sandbox-start", "/api/paypal/public-sandbox-verify"
     }:
         return None
@@ -831,8 +836,18 @@ def request_too_large(error):
 def health():
     return jsonify({
         "name": "Alenaz",
-        "configured": bool(get_api_key()),
-        "chat_model": CHAT_MODEL,
+        # Configured means credentials/settings exist; does not prove model uptime.
+        "configured": (bool(get_api_key()) if chat_backend() == "openai" else self_hosted_configured()),
+        "chat_backend": chat_backend(),
+        "chat_model": (
+            os.getenv("ALENAZ_OLLAMA_MODEL", "qwen3:8b") if chat_backend() == "ollama"
+            else CHAT_MODEL
+        ),
+        "paid_features_configured": bool(get_api_key()),
+        "self_hosted_text_only": chat_backend() == "ollama",
+        "self_hosted_vision_enabled": (
+            chat_backend() == "ollama" and os.getenv("ALENAZ_OLLAMA_VISION", "").lower() == "enabled"
+        ),
         "image_model": IMAGE_MODEL,
         "hourly_limit": CHAT_LIMIT,
         "image_daily_limit": IMAGE_DAILY_LIMIT,
@@ -1020,9 +1035,34 @@ def chat_stream():
     if creator:
         return Response(creator, mimetype="text/plain; charset=utf-8")
 
-    client, missing = require_client()
-    if missing:
-        return missing
+    backend = chat_backend()
+    if backend not in BACKENDS:
+        return jsonify({"error": "Invalid chat backend configuration."}), 503
+
+    local_settings = None
+    local_messages = None
+    if backend == "ollama":
+        try:
+            local_settings = get_ollama_settings()
+        except ValueError:
+            return jsonify({
+                "error": "Self-hosted model connection isn't configured. "
+                         "Check ALENAZ_OLLAMA_BASE_URL, model and HTTPS credentials."
+            }), 503
+        try:
+            local_messages = to_chat_messages(
+                model_input,
+                instructions_for(mode, language)
+                    + (("\n\n" + armenian_voice_guidance(variant)) if spoken else ""),
+                allow_vision=local_settings.vision,
+            )
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 422
+        client = create_ollama_client(local_settings)
+    else:
+        client, missing = require_client()
+        if missing:
+            return missing
 
     allowed, retry_after = take_quota("chat", CHAT_LIMIT, 3600)
     if not allowed:
@@ -1033,6 +1073,10 @@ def chat_stream():
 
     def generate():
         try:
+            if backend == "ollama":
+                for delta in stream_ollama(client, local_settings, local_messages):
+                    yield delta
+                return
             stream = client.responses.create(
                 model=CHAT_MODEL,
                 instructions=instructions_for(mode, language)
@@ -1055,9 +1099,115 @@ def chat_stream():
         except Exception as exc:
             # Only log the error category; avoid request contents and provider secrets.
             app.logger.warning("Chat service failed (%s)", type(exc).__name__)
-            yield "\n\n[Alenaz error: The AI service is temporarily unavailable. Please retry.]"
+            if backend == "ollama":
+                yield "\n\n[Alenaz error: The self-hosted model is unavailable. "
+                "Check that its server is running and the model is installed.]"
+            else:
+                yield "\n\n[Alenaz error: The AI service is temporarily unavailable. Please retry.]"
 
     return Response(stream_with_context(generate()), mimetype="text/plain; charset=utf-8")
+
+
+# Optional personal API gateway for local/self-hosted inference only.
+# Disabled unless a strong server-side bearer token is explicitly configured.
+@app.post("/api/v1/chat/completions")
+def alenaz_private_completions():
+    token = os.getenv("ALENAZ_PRIVATE_API_TOKEN", "")
+    if chat_backend() != "ollama" or len(token) < 32:
+        return jsonify({"error": "Private Alenaz model API is not enabled."}), 503
+
+    authorization = request.headers.get("Authorization", "")
+    provided = authorization[7:] if authorization.startswith("Bearer ") else ""
+    if not secrets.compare_digest(provided, token):
+        return jsonify({"error": "Invalid API token."}), 401
+
+    try:
+        settings = get_ollama_settings()
+    except ValueError:
+        return jsonify({"error": "Self-hosted model configuration is invalid."}), 503
+
+    try:
+        payload = parse_json_payload()
+        if set(payload) - {"model", "messages", "stream"}:
+            raise ValueError("Unsupported completion option.")
+        if payload.get("model") not in (None, settings.model, "alenaz"):
+            raise ValueError("This server only supports its configured model.")
+        streaming = payload.get("stream", False)
+        if not isinstance(streaming, bool):
+            raise ValueError("The stream field must be a boolean.")
+        messages = payload.get("messages")
+        if not isinstance(messages, list) or not 1 <= len(messages) <= 24:
+            raise ValueError("Provide between 1 and 24 chat messages.")
+        normalized = []
+        total_chars = 0
+        for item in messages:
+            if not isinstance(item, dict) or set(item) != {"role", "content"}:
+                raise ValueError("Each message needs only role and content.")
+            if item["role"] not in {"user", "assistant"}:
+                raise ValueError("Only user and assistant roles are allowed.")
+            value = item["content"]
+            if not isinstance(value, str) or not value.strip() or len(value) > MAX_MESSAGE_CHARS:
+                raise ValueError("Each message must be non-empty text of up to 12,000 characters.")
+            total_chars += len(value)
+            normalized.append({"role": item["role"], "content": value})
+        if total_chars > 48000 or normalized[-1]["role"] != "user":
+            raise ValueError("Chat context is too large or does not end with a user message.")
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    allowed, retry_after = take_quota("chat", CHAT_LIMIT, 3600)
+    if not allowed:
+        return jsonify({"error": "Alenaz model request limit reached.",
+                        "retry_after": retry_after}), 429
+
+    instructions = instructions_for("auto", "English")
+    prepared = [{"role": "system", "content": instructions}, *normalized]
+    try:
+        client = create_ollama_client(settings)
+    except Exception:
+        return jsonify({"error": "Self-hosted model initialization failed."}), 503
+
+    completion_id = "chatcmpl-alenaz-" + secrets.token_hex(8)
+    created = int(time.time())
+
+    if streaming:
+        def events():
+            try:
+                for delta in stream_ollama(client, settings, prepared):
+                    event = {
+                        "id": completion_id, "object": "chat.completion.chunk",
+                        "created": created, "model": settings.model,
+                        "choices": [{"index": 0, "delta": {"content": delta}, "finish_reason": None}],
+                    }
+                    yield "data: " + json.dumps(event, ensure_ascii=False) + "\n\n"
+                finish = {
+                    "id": completion_id, "object": "chat.completion.chunk",
+                    "created": created, "model": settings.model,
+                    "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                }
+                yield "data: " + json.dumps(finish) + "\n\n"
+                yield "data: [DONE]\n\n"
+            except Exception as exc:
+                app.logger.warning("Private model API streaming error (%s)", type(exc).__name__)
+                yield 'data: {"error":{"message":"Self-hosted model is unavailable."}}\n\n'
+        return Response(stream_with_context(events()), mimetype="text/event-stream")
+
+    try:
+        answer = complete_ollama(client, settings, prepared)
+    except Exception as exc:
+        app.logger.warning("Private model API error (%s)", type(exc).__name__)
+        return jsonify({"error": "Self-hosted model is unavailable."}), 502
+    return jsonify({
+        "id": completion_id,
+        "object": "chat.completion",
+        "created": created,
+        "model": settings.model,
+        "choices": [{
+            "index": 0,
+            "message": {"role": "assistant", "content": answer},
+            "finish_reason": "stop",
+        }],
+    })
 
 
 @app.post("/api/search")
