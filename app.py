@@ -120,7 +120,9 @@ _client_key = None
 
 
 def get_api_key():
-    """Read the API key from the environment first, then macOS Keychain."""
+    """Read a paid-provider key only when paid tools are explicitly enabled."""
+    if os.getenv("ALENAZ_PAID_FEATURES", "enabled").strip().lower() == "disabled":
+        return ""
     env_key = os.getenv("OPENAI_API_KEY", "").strip()
     if env_key:
         return env_key
@@ -297,6 +299,10 @@ def take_quota(kind, limit, window_seconds):
 
 
 def require_client():
+    if os.getenv("ALENAZ_PAID_FEATURES", "enabled").strip().lower() == "disabled":
+        return None, (jsonify({
+            "error": "This tool uses a paid AI provider and is disabled in self-hosted-only mode."
+        }), 503)
     current_client = get_client()
     if current_client is None:
         return None, (
