@@ -814,15 +814,28 @@ async function loadHealth() {
     const response = await fetch("/api/health");
     health = await response.json();
 
-    $("modelName").textContent = health.chat_model || "AI";
-    $("usagePill").textContent =
-      (health.hourly_limit || 30) + " msgs/hour · " +
-      (health.image_daily_limit || 3) + " images/day";
-
-    if (!health.configured) {
-      showNotice("Alenaz is ready, but the server needs an OPENAI_API_KEY environment variable before AI features can answer.");
+    if (health.chat_backend === "ollama") {
+      $("modelName").textContent = "Self-hosted · " + (health.chat_model || "AI");
+      $("usagePill").textContent =
+        (health.hourly_limit || 30) + " local chats/hour · " +
+        (health.paid_features_configured ? "Paid tools available" : "Paid tools disabled");
+      if (!health.configured) {
+        showNotice("Alenaz self-hosted mode needs a reachable, configured model server. Vercel cannot use your laptop's localhost.");
+      } else if (!health.paid_features_configured) {
+        showNotice("Alenaz is configured for self-hosted text AI. Search, image generation and cloud voice need a separate provider. Model availability is checked when you send a message.");
+      } else {
+        hideNotice();
+      }
     } else {
-      hideNotice();
+      $("modelName").textContent = health.chat_model || "AI";
+      $("usagePill").textContent =
+        (health.hourly_limit || 30) + " msgs/hour · " +
+        (health.image_daily_limit || 3) + " images/day";
+      if (!health.configured) {
+        showNotice("Alenaz is ready, but the server needs an OPENAI_API_KEY environment variable before AI features can answer.");
+      } else {
+        hideNotice();
+      }
     }
   } catch (error) {
     $("modelName").textContent = "offline";
