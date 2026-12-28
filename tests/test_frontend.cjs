@@ -75,6 +75,11 @@ function createRuntime(fetchOverride) {
     document: {
       getElementById: get,
       createElement: tag => new Element(tag),
+      createTextNode: text => {
+        const node = new Element("#text");
+        node.textContent = text;
+        return node;
+      },
       querySelector: query => query === ".conversation" ? get("conversation") : null,
       querySelectorAll: () => [],
       body: new Element("body"),
