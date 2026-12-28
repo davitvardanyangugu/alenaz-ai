@@ -30,6 +30,22 @@ class InferenceGatewayTests(unittest.TestCase):
             self.assertEqual(infer.chat_backend(), "openai")
             self.assertFalse(infer.self_hosted_configured())
 
+    def test_disabling_paid_features_ignores_even_existing_paid_api_key(self):
+        with self.local_env(ALENAZ_PAID_FEATURES="disabled",
+                            OPENAI_API_KEY="test-paid-provider-key"):
+            self.assertEqual(server.get_api_key(), "")
+            self.assertIsNone(server.get_client())
+            search = self.client.post("/api/search", json={"message": "Today's headlines"})
+            self.assertEqual(search.status_code, 503)
+            self.assertIn("disabled", search.json["error"])
+            img = self.client.post("/api/image", json={"prompt": "A quiet forest"})
+            self.assertEqual(img.status_code, 503)
+            speech = self.client.post("/api/voice/speak", json={"text": "Hello", "voice": "marin"})
+            self.assertEqual(speech.status_code, 503)
+            health = self.client.get("/api/health")
+            self.assertTrue(health.json["configured"])
+            self.assertFalse(health.json["paid_features_configured"])
+
     def test_local_config_is_valid_outside_vercel(self):
         with self.local_env():
             cfg = infer.get_ollama_settings()
