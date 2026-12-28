@@ -89,7 +89,7 @@ class InferenceGatewayTests(unittest.TestCase):
             SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content="Hello"))]),
             SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=" from Alenaz"))]),
         ]
-        with self.local_env(), patch.object(server,"create_ollama_client",return_value=fake), \\
+        with self.local_env(), patch.object(server,"create_ollama_client",return_value=fake), \
              patch.object(server,"require_client",side_effect=AssertionError("paid provider called")):
             response = self.client.post("/api/chat_stream", json={"message":"Say hello"})
             self.assertEqual(response.status_code,200)
@@ -140,7 +140,7 @@ class InferenceGatewayTests(unittest.TestCase):
             SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="It's Alenaz"))]),
             [SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content="Hi"))])],
         ]
-        with self.local_env(ALENAZ_PRIVATE_API_TOKEN=token), \\
+        with self.local_env(ALENAZ_PRIVATE_API_TOKEN=token), \
              patch.object(server,"create_ollama_client",return_value=fake):
             headers={"Authorization":"Bearer "+token}
             payload={"model":"alenaz","messages":[{"role":"user","content":"Hi"}]}
