@@ -244,3 +244,53 @@ bash public_mac.sh
 The script starts Alenaz on port 5050, checks that it is healthy, and then creates a temporary `trycloudflare.com` tunnel. Keep the terminal open while the public site is online. Press Control+C to stop both.
 
 For a permanent custom domain, use a named Cloudflare Tunnel and connect a domain you control. Do not expose the OpenAI API key in browser-side code.
+
+## Alenaz-owned model API (optional self-hosted inference)
+
+Alenaz has an optional **Ollama / OpenAI-compatible text gateway**. The Flask app still exposes `/api/chat_stream`, but it can run against an open-weight model hosted on your own machine or a GPU server. **It does not create or train a new foundation model** and it does not make GPU compute free. Local inference avoids OpenAI per-message charges, but uses your own CPU/GPU, electricity, disk space and RAM.
+
+### Local Mac development (no paid text inference API)
+
+1. Install Ollama from https://ollama.com/download, and start the local service.
+2. In Terminal, download a model: `ollama pull qwen3:8b`. For smaller machines, choose a smaller Ollama model and adjust the model variable.
+3. In the Alenaz project environment, configure the following **server-only** variables:
+
+```env
+ALENAZ_CHAT_BACKEND=ollama
+ALENAZ_OLLAMA_BASE_URL=http://127.0.0.1:11434/v1
+ALENAZ_OLLAMA_MODEL=qwen3:8b
+ALENAZ_PAID_FEATURES=disabled
+```
+
+4. Start the existing Flask app using `bash start_mac.sh`. Local chat now streams from Ollama via `/api/chat_stream`; the Alenaz identity, modes and validated conversation history are preserved.
+
+To restore the existing hosted chat without touching the saved conversations, set `ALENAZ_CHAT_BACKEND=openai` and ensure `OPENAI_API_KEY` is configured.
+
+**Important:** `localhost` on a Vercel Function is **not your Mac**. Public Vercel deployments need a reachable inference service with adequate GPU resources, HTTPS, and a separate authentication layer. Never publicly expose an unauthenticated Ollama port. A remote deployment requires:
+
+```env
+ALENAZ_CHAT_BACKEND=ollama
+ALENAZ_OLLAMA_BASE_URL=https://your-authenticated-inference-host.example/v1
+ALENAZ_OLLAMA_MODEL=qwen3:8b
+ALENAZ_OLLAMA_API_KEY=<server-side token from your authenticated inference host>
+ALENAZ_PAID_FEATURES=disabled
+```
+
+If `ALENAZ_PAID_FEATURES=disabled`, OpenAI-backed search, image generation, dynamic interface translation, text-to-speech and realtime voice will be unavailable. Those tools require dedicated replacements. Leaving the variable unset preserves them where a paid provider is configured. The application **never automatically falls back to OpenAI** after a local chat failure. Optional local vision requires an actually vision-capable Ollama model plus `ALENAZ_OLLAMA_VISION=enabled`; local PDF/Office understanding is not implemented.
+
+### Optional private OpenAI-style Alenaz API
+
+With self-hosted chat enabled, set a random secret of at least 32 characters as `ALENAZ_PRIVATE_API_TOKEN` in the server environment (never in browser JavaScript). Without that secret, the endpoint is disabled. Send a JSON request to **`POST /api/v1/chat/completions`**:
+
+```bash
+curl -X POST http://127.0.0.1:5050/api/v1/chat/completions \
+  -H "Authorization: Bearer $ALENAZ_PRIVATE_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"alenaz","messages":[{"role":"user","content":"Hello, Alenaz"}]}'
+```
+
+The endpoint supports an optional `"stream":true` with SSE Chat Completion chunks. Its model is fixed by the server, not selectable by clients. It accepts bounded text-only roles, rejects user-supplied system instructions, and uses the existing prototype request limiter. **This is a private development API, not a secure multi-tenant or unlimited public API product.** A public launch needs accounts, key rotation, shared rate limiting, per-user metering, abuse controls, and operational monitoring.
+
+### Test and production status
+
+Run `python -m unittest discover -s tests -v` and the existing Node tests. Provider behavior is mocked in the test suite; actual answer quality, model availability and speed must be tested on your chosen hardware. Vercel can continue using the existing OpenAI provider until you deliberately configure an authenticated external inference server. No remote GPU server or paid resource is automatically provisioned.
