@@ -26,6 +26,7 @@ class Element {
     this.parentNode = null;
     this.isConnected = true;
     this.style = {};
+    this.dataset = {};
     this.attributes = {};
     this.listeners = {};
     this.classList = new Classes();
