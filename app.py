@@ -903,9 +903,14 @@ def ui_locale_pack():
         return jsonify({"error": str(exc)}), 400
 
     translations = read_pack(code, UI_TRANSLATION_SOURCE, LANGUAGE_CODES)
+    complete_sections = {
+        section: all(key in translations for key in ui_translation_source_for(section))
+        for section in UI_TRANSLATION_PART_SIZE
+    }
     return jsonify({
         "language": code, "translations": translations,
         "complete": bool(translations) and len(translations) == len(UI_TRANSLATION_SOURCE),
+        "complete_sections": complete_sections,
     })
 
 
