@@ -813,6 +813,7 @@ async function loadHealth() {
   try {
     const response = await fetch("/api/health");
     health = await response.json();
+    window.AlenazTranslationBackend = health.translation_backend || "openai";
 
     if (health.chat_backend === "ollama") {
       $("modelName").textContent = "Self-hosted · " + (health.chat_model || "AI");
@@ -823,11 +824,11 @@ async function loadHealth() {
         showNotice("Alenaz self-hosted mode needs a reachable, configured model server. Vercel cannot use your laptop's localhost.");
       } else if (!health.paid_features_configured) {
         if (health.image_backend === "drawthings" && health.image_configured) {
-          showNotice("Self-hosted text AI is configured. Local image generation is configured through Draw Things; open its app and enable its HTTP server to make images. Web search and cloud voice still need separate services.");
+          showNotice("Local text and interface translation are configured through Ollama. Draw Things can create images when its HTTP API is enabled. Web search and cloud voice still need separate services.");
         } else if (health.image_backend === "drawthings") {
-          showNotice("Self-hosted text AI is configured. Local images need Draw Things running on this Mac with its HTTP API enabled. Web search and cloud voice still need separate services.");
+          showNotice("Local text and interface translation use Ollama. Local images need Draw Things with its HTTP API enabled. Web search and cloud voice still need separate services.");
         } else {
-          showNotice("Self-hosted text AI is configured. For free image generation on your Mac, enable Draw Things as the local image backend. Web search and cloud voice still need separate services.");
+          showNotice("Self-hosted text and interface translation use Ollama. For local image generation, enable Draw Things. Web search and cloud voice need separate services.");
         }
       } else {
         hideNotice();
