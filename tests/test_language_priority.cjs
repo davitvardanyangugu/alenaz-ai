@@ -184,6 +184,26 @@ test("local Ollama language batches run one at a time to protect 8 GB Macs",asyn
   assert.equal(maxActive,1,"local model should receive at most one UI batch at once");
 });
 
+test("pretranslated language packs load full dashboard with no Ollama requests",async()=>{
+  const calls=[];
+  const {window,elements}=setup({fetcher:async(url,opts)=>{
+    calls.push({url,method:opts?.method});
+    assert.equal(opts?.method,"GET","a complete shared pack needs no POST translation");
+    return {ok:true,json:async()=>({
+      language:"fr",
+      translations:{home:"Accueil sans attente",voiceTitle:"Appel vocal"},
+      complete_sections:{core:true,prompts:true,lab:true}
+    })};
+  }});
+  window.AlenazLanguages.choose("fr");
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(window.AlenazLanguages.translate("home"),"Accueil sans attente");
+  assert.equal(window.AlenazLanguages.translate("voiceTitle"),"Appel vocal");
+  assert.equal(calls.length,1);
+  assert.ok(calls[0].url.startsWith("/api/ui_locale_pack?language=fr"));
+  assert.equal(elements.get("languageTranslationStatus").classList.contains("hidden"),true);
+});
+
 test("partial language failures keep successful text and Retry fetches only the missing part",async()=>{
   const calls=[];
   let failedOnce=false;
