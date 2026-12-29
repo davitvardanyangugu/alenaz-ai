@@ -917,7 +917,7 @@ def saved_locale_pack(code):
 def remember_locale_pack(code, translated):
     if app.testing and not os.getenv("ALENAZ_LOCALE_PACK_CACHE_DIR"):
         return False
-    return remember_locale_pack(code, translated)
+    return save_pack(code, translated, UI_TRANSLATION_SOURCE, LANGUAGE_CODES)
 
 
 @app.get("/api/ui_locale_pack")
@@ -1084,7 +1084,7 @@ def ui_translations():
         # Persist only safe, public interface strings for standard languages.
         # Future visitors and restarts can reuse them without local AI inference.
         if translated:
-            save_pack(code, translated, UI_TRANSLATION_SOURCE, LANGUAGE_CODES)
+            remember_locale_pack(code, translated)
         combined = {**ready, **translated}
         if not combined:
             raise ValueError("Empty interface translation.")
