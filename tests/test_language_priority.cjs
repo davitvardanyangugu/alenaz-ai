@@ -149,7 +149,7 @@ test("chunked translation shows results progressively and caches successful batc
   assert.equal(window.AlenazLanguages.translate("voiceTitle"),"Parler en direct");
   assert.equal(window.AlenazLanguages.translate("guiEndCall"),"Terminer l'appel");
   assert.deepEqual(calls.map(c=>c.part),[0,1,2]);
-  assert.ok([...cache.keys()].filter(k=>k.startsWith("alenaz_dashboard_locale_v11_")).length===3);
+  assert.ok([...cache.keys()].filter(k=>k.startsWith("alenaz_dashboard_locale_v12_")).length===3);
   window.AlenazLanguages.choose("en");
   window.AlenazLanguages.choose("fr");
   await new Promise(resolve=>setImmediate(resolve));
