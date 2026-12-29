@@ -605,6 +605,32 @@
     let backendHint=window.AlenazTranslationBackend||"openai";
     if(section==="core" && settings.language===language)translationStatus("loading");
 
+    // One fast, shared pack download replaces dozens of model calls on
+    // subsequent visits. Packs contain only public UI text, never chat content.
+    try {
+      const response=await fetch("/api/ui_locale_pack?language="+encodeURIComponent(language),{
+        method:"GET",signal:controller.signal
+      });
+      if(controller.signal.aborted)return;
+      if(response.ok){
+        const pack=await response.json();
+        if(controller.signal.aborted)return;
+        if(pack.language===language && pack.translations &&
+           typeof pack.translations==="object" &&
+           !Array.isArray(pack.translations)){
+          applyRemoteTranslations(language,pack.translations);
+          if(pack.complete_sections?.[section]===true){
+            if(section==="core" && settings.language===language)translationStatus(null);
+            sectionControllers.delete(requestKey);
+            return;
+          }
+        }
+      }
+    }catch(error){
+      if(controller.signal.aborted)return;
+      // An unavailable shared pack is not an error; use existing translation.
+    }
+
     async function loadPart(part) {
       // Previously successful chunks stay cached even when the user presses
       // Retry; incomplete chunks are never cached, so only those reload.
