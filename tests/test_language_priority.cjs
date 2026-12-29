@@ -156,6 +156,34 @@ test("chunked translation shows results progressively and caches successful batc
   assert.equal(calls.length,3,"completed parts should not be requested again");
 });
 
+test("local Ollama language batches run one at a time to protect 8 GB Macs",async()=>{
+  const calls=[];
+  let active=0, maxActive=0;
+  const texts=[
+    {home:"Գլխավոր"},
+    {voiceTitle:"Խոսիր"},
+    {guiEndCall:"Ավարտել"},
+    {recentChats:"Վերջին զրույցները"}
+  ];
+  const {window}=setup({fetcher:async(_url,opts)=>{
+    const input=JSON.parse(opts.body);
+    calls.push(input.part);
+    active++;
+    maxActive=Math.max(active,maxActive);
+    await new Promise(resolve=>setTimeout(resolve,2));
+    active--;
+    return {ok:true,json:async()=>({
+      language:input.language,section:input.section,part:input.part,
+      part_count:4,complete:true,translation_backend:"ollama",
+      translations:texts[input.part]
+    })};
+  }});
+  window.AlenazLanguages.choose("az");
+  await new Promise(resolve=>setTimeout(resolve,35));
+  assert.deepEqual(calls,[0,1,2,3]);
+  assert.equal(maxActive,1,"local model should receive at most one UI batch at once");
+});
+
 test("partial language failures keep successful text and Retry fetches only the missing part",async()=>{
   const calls=[];
   let failedOnce=false;
