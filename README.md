@@ -294,3 +294,36 @@ The endpoint supports an optional `"stream":true` with SSE Chat Completion chunk
 ### Test and production status
 
 Run `python -m unittest discover -s tests -v` and the existing Node tests. Provider behavior is mocked in the test suite; actual answer quality, model availability and speed must be tested on your chosen hardware. Vercel can continue using the existing OpenAI provider until you deliberately configure an authenticated external inference server. No remote GPU server or paid resource is automatically provisioned.
+
+## Free local images on 8 GB M3 Mac (Draw Things)
+
+`ollama` and Qwen generate **text only**. To generate actual images with no per-image API charges, Alenaz can now call the **Draw Things** local image-generation app. This is separate from the chat model; it uses your Mac's shared 8 GB memory and will take time to run. An image-model app must be downloaded and configured; the integration alone does not install image models.
+
+1. Install Draw Things from the official website: https://drawthings.ai/ or its Mac App Store listing.
+2. In Draw Things, download a **Stable Diffusion 1.5**-family model (not SDXL or large FLUX models as a first test on an 8 GB Mac). Select 512×512 and make one image manually in an open Draw Things project. This confirms it can run on your hardware.
+3. In Draw Things settings, find **Advanced → API Server**. Turn on the **HTTP** API on port **7860**, binding to **localhost/127.0.0.1 only**. Do **not** expose port 7860 to your LAN or the internet. Some versions require you to turn the API server back on after relaunch.
+4. In your Mac Terminal, while both Ollama and Draw Things are open, set the following server-only environment variables **in the same Terminal session before starting Flask**:
+
+```bash
+export ALENAZ_CHAT_BACKEND=ollama
+export ALENAZ_OLLAMA_BASE_URL=http://127.0.0.1:11434/v1
+export ALENAZ_OLLAMA_MODEL=qwen3:4b-instruct
+export ALENAZ_IMAGE_BACKEND=drawthings
+export ALENAZ_DRAWTHINGS_URL=http://127.0.0.1:7860
+export ALENAZ_PAID_FEATURES=disabled
+python app.py
+```
+
+5. Open **http://127.0.0.1:5050** on the Mac and ask Alenaz to **generate an image of a small blue robot**. Alenaz calls `POST /sdapi/v1/txt2img` on Draw Things directly. The response displays the generated image in chat. Alternatively, test the local image server:
+
+```bash
+curl -s http://127.0.0.1:5050/api/health
+```
+
+When `"image_backend":"drawthings"` and `"image_configured":true` appear, the *configuration* is valid. Actual model availability is checked when an image is requested. If you want to try Draw Things alone: use `curl -s http://127.0.0.1:7860/sdapi/v1/options` to see whether the local API responds. An HTTP error or empty result may indicate the server is disabled or the model is not ready.
+
+**8 GB Mac warning:** Ollama and image generation compete for unified memory. You may need to stop the loaded Qwen model before generating a picture: `ollama ps`, then `ollama stop qwen3:4b-instruct`. Ollama reloads its model on the next chat request. Alenaz sends only one local image job at a time, at 512×512 and 16 steps by default. Expect slower image generation than cloud providers and keep the Mac awake. The model and Draw Things versions affect image style and output quality.
+
+**Safety and costs:** Only localhost Draw Things is permitted by this integration, and Vercel cannot reach this localhost API. Do not publicly tunnel or port-forward Draw Things itself; the local Flask site also lacks production-grade accounts and shared abuse protection. For a public Mac-backed Alenaz, a protected HTTPS tunnel and server-side identity/rate-limits are required, and image requests should have stricter controls because they can saturate an 8 GB machine. `ALENAZ_PAID_FEATURES=disabled` guarantees no paid OpenAI call from this image route. Cloud image generation can still be restored deliberately by setting `ALENAZ_IMAGE_BACKEND=openai` and enabling the paid features. **Web search, automatic localization, and cloud voice are separate integrations.**
+
+For automated checks, run `python -m unittest discover -s tests -q`. Tests mock Draw Things and cannot prove that its actual image-generation model is installed or that your machine will generate an image successfully.
