@@ -327,3 +327,33 @@ When `"image_backend":"drawthings"` and `"image_configured":true` appear, the *c
 **Safety and costs:** Only localhost Draw Things is permitted by this integration, and Vercel cannot reach this localhost API. Do not publicly tunnel or port-forward Draw Things itself; the local Flask site also lacks production-grade accounts and shared abuse protection. For a public Mac-backed Alenaz, a protected HTTPS tunnel and server-side identity/rate-limits are required, and image requests should have stricter controls because they can saturate an 8 GB machine. `ALENAZ_PAID_FEATURES=disabled` guarantees no paid OpenAI call from this image route. Cloud image generation can still be restored deliberately by setting `ALENAZ_IMAGE_BACKEND=openai` and enabling the paid features. **Web search, automatic localization, and cloud voice are separate integrations.**
 
 For automated checks, run `python -m unittest discover -s tests -q`. Tests mock Draw Things and cannot prove that its actual image-generation model is installed or that your machine will generate an image successfully.
+
+## Local website translation through Ollama (no per-label API charges)
+
+Alenaz can now use its existing **Ollama text model** for website UI translations, including the 184-language selector. Chat's selected language already guides normal replies; this specifically fixes the separate translated **buttons, headings, prompts, and dashboards**.
+
+With these settings, no extra download or paid translation service is necessary:
+
+```bash
+export ALENAZ_CHAT_BACKEND=ollama
+export ALENAZ_OLLAMA_MODEL=qwen3:4b-instruct
+export ALENAZ_OLLAMA_BASE_URL=http://127.0.0.1:11434/v1
+export ALENAZ_UI_TRANSLATION_BACKEND=auto
+export ALENAZ_PAID_FEATURES=disabled
+python app.py
+```
+
+The `auto` selection follows the existing chat backend. You may use `ALENAZ_UI_TRANSLATION_BACKEND=ollama` to explicitly select local translation. `openai` remains the default when the chat provider is OpenAI; no paid provider is used automatically when Ollama translation fails.
+
+**Memory and UX:** The local model translates **16 core labels, 10 prompt-library labels or 12 lab labels per request**, always one request at a time in the browser. Results appear progressively. Successfully translated chunks are saved in the browser and in a bounded server-side cache; partial translations remain visible and can be retried. Reviewed Armenian and Russian interface translations remain built-in and immediate, and English is the original source. A 4B model can make mistakes—especially in rarer languages—and translating all 315+ labels may take a while on an 8 GB fanless Mac. You may continue chatting during translation, but response speed can be slower.
+
+**To test on your Mac**, after restarting Flask with the above variables:
+
+```bash
+curl -s http://127.0.0.1:5050/api/health
+curl -s http://127.0.0.1:5050/api/ui_translations \
+  -H 'Content-Type: application/json' \
+  -d '{"language":"fr","section":"core","part":0}'
+```
+
+Check `"translation_backend":"ollama"` in the health result; a non-empty `translations` object in the second result confirms actual local inference. Invalid/malformed model output is rejected rather than represented as a correct translation. This sends **only fixed, public UI text and the chosen language** to the configured inference model, never conversation history. No public online translation service is created by this feature. The cloud-deployed Vercel site still requires its own configured provider because it cannot contact a Mac's localhost.
