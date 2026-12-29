@@ -18,7 +18,7 @@ from flask import Flask, Response, jsonify, render_template, request, session, s
 from openai import OpenAI
 from alenaz_translation import (
     LOCAL_TRANSLATION_PART_SIZE, TRANSLATION_BACKENDS,
-    translation_backend, translate_with_ollama,
+    translation_backend, translate_with_ollama, local_translation_configured,
 )
 from alenaz_images import (
     IMAGE_BACKENDS, image_backend, drawthings_configured,
@@ -865,7 +865,7 @@ def health():
         "paid_features_configured": bool(get_api_key()),
         "translation_backend": translation_backend(chat_backend()),
         "translation_configured": (
-            self_hosted_configured() if translation_backend(chat_backend()) == "ollama"
+            local_translation_configured() if translation_backend(chat_backend()) == "ollama"
             else bool(get_api_key())
         ),
         "self_hosted_text_only": chat_backend() == "ollama",
