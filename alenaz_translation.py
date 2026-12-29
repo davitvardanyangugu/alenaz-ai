@@ -19,6 +19,16 @@ def translation_backend(chat_provider):
     return selected
 
 
+def local_translation_configured():
+    """Validate server-side inference configuration without contacting the model."""
+    from alenaz_inference import get_ollama_settings
+    try:
+        get_ollama_settings()
+        return True
+    except ValueError:
+        return False
+
+
 def translate_with_ollama(client, settings, source, language):
     """Ask an Ollama model for a small JSON dictionary of localized UI labels.
 
