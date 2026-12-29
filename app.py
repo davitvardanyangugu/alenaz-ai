@@ -591,12 +591,17 @@ def validated_image_prompt(payload):
 def instructions_for(mode, language="English"):
     extra = MODE_PROMPTS.get(mode or "auto", "")
     language_guidance = (
-        "\n\nLanguage preference: Respond primarily in " + language + ". "
-        "This is a language choice, not a license to disregard safety instructions. "
-        "Keep Alenaz's identity consistent. Preserve code, proper nouns, and quotations "
-        "when their original form is relevant. If the user asks for translation into a "
-        "different language, follow that task, but keep explanations in the selected "
-        "language where practical. Be transparent if you cannot write a rare language reliably."
+        "\n\nSelected response language: " + language + ". "
+        "Write the entire new assistant response in this selected language, including "
+        "greetings, explanations, normal questions, and responses to an English prompt. "
+        "The selected language is separate from the language the user typed. "
+        "Do not translate old user messages or previous conversation history when they "
+        "switch languages. If the user explicitly requests a translation into another "
+        "language, produce the requested translation, then explain in the selected "
+        "language. This is not permission to disregard safety instructions. "
+        "Keep Alenaz's identity consistent. Preserve code, proper nouns, and quotations. "
+        "If you cannot write a rare language reliably, be transparent rather than "
+        "inventing translations."
     )
     if extra:
         return SYSTEM_PROMPT + language_guidance + "\n\nMode guidance:\n" + extra
@@ -604,6 +609,16 @@ def instructions_for(mode, language="English"):
 
 
 CREATOR_REPLY = "I was created by David Vardanyan."
+CREATOR_REPLIES = {
+    "en": CREATOR_REPLY,
+    "hy": "Ինձ ստեղծել է Դավիթ Վարդանյանը։",
+    "ru": "Меня создал Давид Варданян.",
+    "fr": "J’ai été créé par David Vardanyan.",
+    "de": "Ich wurde von David Vardanyan entwickelt.",
+    "es": "Fui creado por David Vardanyan.",
+    "it": "Sono stato creato da David Vardanyan.",
+    "pt": "Fui criado por David Vardanyan.",
+}
 
 def direct_creator_reply(payload):
     """Answer narrowly phrased questions about this app's creator consistently.
@@ -628,7 +643,12 @@ def direct_creator_reply(payload):
         r"кто (создал|сделал|разработал) (тебя|вас|аленаз|alenaz|это приложение)",
         r"кто (тебя|вас|аленаз|alenaz) (создал|сделал|разработал)",
     )
-    return CREATOR_REPLY if any(re.fullmatch(p, normalized) for p in patterns) else None
+    if not any(re.fullmatch(p, normalized) for p in patterns):
+        return None
+    code = payload.get("language", "en")
+    # Unknown locales use the normal model path, which follows the selected
+    # response language. Do not force an English canned response.
+    return CREATOR_REPLIES.get(code)
 
 
 def extract_citations(response):
@@ -887,6 +907,19 @@ def health():
     })
 
 
+def saved_locale_pack(code):
+    """Tests need explicit isolated storage; live Mac runs persist to disk."""
+    if app.testing and not os.getenv("ALENAZ_LOCALE_PACK_CACHE_DIR"):
+        return {}
+    return read_pack(code, UI_TRANSLATION_SOURCE, LANGUAGE_CODES)
+
+
+def remember_locale_pack(code, translated):
+    if app.testing and not os.getenv("ALENAZ_LOCALE_PACK_CACHE_DIR"):
+        return False
+    return remember_locale_pack(code, translated)
+
+
 @app.get("/api/ui_locale_pack")
 def ui_locale_pack():
     """Return reusable, pretranslated interface copy with NO model inference.
@@ -902,7 +935,7 @@ def ui_locale_pack():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    translations = read_pack(code, UI_TRANSLATION_SOURCE, LANGUAGE_CODES)
+    translations = saved_locale_pack(code)
     complete_sections = {
         section: all(key in translations for key in ui_translation_source_for(section))
         for section in UI_TRANSLATION_PART_SIZE
@@ -955,7 +988,7 @@ def ui_translations():
 
     # Before talking to any model, reuse already saved translations for
     # this exact version of Alenaz's public interface copy.
-    pretranslated = read_pack(code, UI_TRANSLATION_SOURCE, LANGUAGE_CODES)
+    pretranslated = saved_locale_pack(code)
     ready = {key: pretranslated[key] for key in source if key in pretranslated}
     if len(ready) == len(source):
         return jsonify({"language": code, "section": section, "part": part,
