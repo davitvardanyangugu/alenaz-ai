@@ -357,3 +357,27 @@ curl -s http://127.0.0.1:5050/api/ui_translations \
 ```
 
 Check `"translation_backend":"ollama"` in the health result; a non-empty `translations` object in the second result confirms actual local inference. Invalid/malformed model output is rejected rather than represented as a correct translation. This sends **only fixed, public UI text and the chosen language** to the configured inference model, never conversation history. No public online translation service is created by this feature. The cloud-deployed Vercel site still requires its own configured provider because it cannot contact a Mac's localhost.
+
+## Instant shared language packs + selected-language chat replies
+
+The interface and the AI conversation are **two separate translation paths**:
+
+- **Interface:** The initial English copy and the reviewed Armenian/Russian copy are built in. Fifteen additional common languages have instant core-label mini-packs. For any other language, Alenaz first checks a reusable pretranslated pack (no AI call), then translates only missing labels with the configured UI translation provider.
+- **Messages:** Chat requests still send the user's current language selection to the live model. The user message remains untouched; the AI's newly generated response follows the selected language. Changing languages does not rewrite the chat history. Responses in rare languages depend on model capability and may need correction.
+- **Shared caching:** When Ollama translates missing labels successfully on the Mac, Alenaz saves only fixed, public UI labels into `locale_cache/<language>.json`. No chat content is stored there. After a restart or for a different browser, `GET /api/ui_locale_pack?language=fr` returns the saved translations in one HTTP request. It also reports which sections are complete. A complete section switches instantly without hitting the model.
+- **CPU impact:** Once each section is translated, switching that language no longer requires model inference. A language or section that has never been translated still needs Ollama, which consumes Mac resources **once for missing labels**. The 8 GB Mac continues to use its existing one-at-a-time local translation batches.
+- **Costs and rollout:** Pretranslating all 184 choices (405 UI labels each) to high quality has **not** been completed or verified. The saved-pack system now supports every selectable standard language, but it cannot conjure missing translations. Fully prebuilding all languages in advance will require a one-time translation run and quality review, preferably away from the Mac if it must not use the Mac's resources. Don't represent a mostly-English fallback as a completed localized language pack.
+- **Deployment:** Vercel's runtime filesystem is not persistent, so checked-in curated packs belong under `static/locale_packs/<code>.json`, with the JSON format below. The Mac's `locale_cache/` directory is ignored by Git. If you want to publish a completed and reviewed pack, copy its JSON file into `static/locale_packs/` and commit it. The server verifies the content version and source hash to prevent stale packs when labels change.
+
+Example (a generated pack contains a longer source hash and more keys):
+```json
+{"version":1,"source_hash":"<hash from locally generated pack>","translations":{"home":"Accueil"}}
+```
+
+To verify performance without affecting any cloud keys:
+
+```bash
+curl -s 'http://127.0.0.1:5050/api/ui_locale_pack?language=fr'
+```
+
+When `"complete_sections":{"core":true,...}` appears, the French core interface will load from the saved pack without additional Ollama generation. If it says `false`, some labels still require a first translation. Completed packs use negligible CPU beyond reading a small JSON file. In case of an incorrect AI translation, manually correct the reviewed pack rather than permanently caching misinformation.
