@@ -6,6 +6,7 @@ import json
 import os
 import re
 import secrets
+import threading
 import time
 from collections import defaultdict, deque
 from pathlib import Path, PurePath
@@ -15,6 +16,10 @@ from urllib.request import Request as URLRequest, urlopen
 from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, render_template, request, session, stream_with_context
 from openai import OpenAI
+from alenaz_images import (
+    IMAGE_BACKENDS, image_backend, drawthings_configured,
+    drawthings_endpoint, generate_drawthings_image,
+)
 from alenaz_inference import (
     BACKENDS, chat_backend, create_ollama_client, get_ollama_settings,
     self_hosted_configured, to_chat_messages, stream_ollama, complete_ollama,
@@ -70,6 +75,9 @@ TRANSLATION_MODEL = os.getenv("ALENAZ_TRANSLATION_MODEL", "gpt-4.1-mini")
 IMAGE_MODEL = os.getenv("ALENAZ_IMAGE_MODEL", "gpt-image-2.5-sunburst")
 CHAT_LIMIT = int(os.getenv("ALENAZ_HOURLY_LIMIT", "30"))
 IMAGE_DAILY_LIMIT = int(os.getenv("ALENAZ_IMAGE_DAILY_LIMIT", "3"))
+# Keep image jobs serial on an 8 GB Apple Silicon Mac to avoid memory overload.
+LOCAL_IMAGE_DAILY_LIMIT = max(1, min(40, int(os.getenv("ALENAZ_LOCAL_IMAGE_DAILY_LIMIT", "12"))))
+LOCAL_IMAGE_JOB_LOCK = threading.BoundedSemaphore(1)
 # Limited beta only. TTS Speech API models sunset 2027-01-06; migrate to Realtime before then.
 TTS_MODEL = os.getenv("ALENAZ_TTS_MODEL", "gpt-4o-mini-tts")
 STT_MODEL = os.getenv("ALENAZ_STT_MODEL", "gpt-transcribe")
@@ -854,9 +862,12 @@ def health():
         "self_hosted_vision_enabled": (
             chat_backend() == "ollama" and os.getenv("ALENAZ_OLLAMA_VISION", "").lower() == "enabled"
         ),
-        "image_model": IMAGE_MODEL,
+        "image_model": ("Draw Things (local 512px)" if image_backend() == "drawthings" else IMAGE_MODEL),
+        "image_backend": image_backend(),
+        # Configuration status only; actual model availability is checked on use.
+        "image_configured": (drawthings_configured() if image_backend() == "drawthings" else bool(get_api_key())),
         "hourly_limit": CHAT_LIMIT,
-        "image_daily_limit": IMAGE_DAILY_LIMIT,
+        "image_daily_limit": (LOCAL_IMAGE_DAILY_LIMIT if image_backend() == "drawthings" else IMAGE_DAILY_LIMIT),
         "voice_speech_model": TTS_MODEL,
         "voice_transcription_model": STT_MODEL,
         "voice_speaks_per_hour": TTS_HOURLY_LIMIT,
@@ -1271,6 +1282,41 @@ def image():
         prompt = validated_image_prompt(payload)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
+
+    provider = image_backend()
+    if provider not in IMAGE_BACKENDS:
+        return jsonify({"error": "Invalid image backend configuration."}), 503
+
+    if provider == "drawthings":
+        try:
+            drawthings_endpoint()
+        except ValueError:
+            return jsonify({
+                "error": "Local image generator is not configured. Set ALENAZ_IMAGE_BACKEND=drawthings "
+                         "on the Mac running Draw Things. Vercel cannot use the Mac's localhost."
+            }), 503
+
+        # Do not send the prompt or an API key to any paid image provider.
+        # One local image job at a time protects memory on an 8 GB MacBook.
+        if not LOCAL_IMAGE_JOB_LOCK.acquire(blocking=False):
+            return jsonify({"error": "Your Mac is already generating an image. Try again after it finishes."}), 429
+        try:
+            allowed, retry_after = take_quota("image", LOCAL_IMAGE_DAILY_LIMIT, 86400)
+            if not allowed:
+                return jsonify({"error": "Local image request limit reached.",
+                                "retry_after": retry_after}), 429
+            try:
+                image_data = generate_drawthings_image(prompt)
+                return jsonify({"image": image_data, "prompt": prompt})
+            except Exception as exc:
+                app.logger.warning("Local image generator failed (%s)", type(exc).__name__)
+                return jsonify({
+                    "error": "Couldn't generate an image on your Mac. Make sure Draw Things is open, "
+                             "its HTTP API Server is enabled on localhost:7860, and a lightweight "
+                             "image model is loaded. Try generating once inside Draw Things first."
+                }), 502
+        finally:
+            LOCAL_IMAGE_JOB_LOCK.release()
 
     client, missing = require_client()
     if missing:
