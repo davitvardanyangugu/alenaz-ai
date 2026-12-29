@@ -822,7 +822,13 @@ async function loadHealth() {
       if (!health.configured) {
         showNotice("Alenaz self-hosted mode needs a reachable, configured model server. Vercel cannot use your laptop's localhost.");
       } else if (!health.paid_features_configured) {
-        showNotice("Alenaz is configured for self-hosted text AI. Search, image generation and cloud voice need a separate provider. Model availability is checked when you send a message.");
+        if (health.image_backend === "drawthings" && health.image_configured) {
+          showNotice("Self-hosted text AI is configured. Local image generation is configured through Draw Things; open its app and enable its HTTP server to make images. Web search and cloud voice still need separate services.");
+        } else if (health.image_backend === "drawthings") {
+          showNotice("Self-hosted text AI is configured. Local images need Draw Things running on this Mac with its HTTP API enabled. Web search and cloud voice still need separate services.");
+        } else {
+          showNotice("Self-hosted text AI is configured. For free image generation on your Mac, enable Draw Things as the local image backend. Web search and cloud voice still need separate services.");
+        }
       } else {
         hideNotice();
       }
