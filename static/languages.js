@@ -536,7 +536,7 @@
     const intro = $("langScreenDescription");
     if(intro) intro.textContent = ui("languageSub");
   }
-  const CACHE_PREFIX = "alenaz_dashboard_locale_v11_";
+  const CACHE_PREFIX = "alenaz_dashboard_locale_v12_";
   const I18N_EXCEPTIONS = new Set(["en","hy","ru"]);
   const sectionControllers = new Map();
   function translationStatus(kind) {
@@ -557,16 +557,16 @@
     try {
       const raw=localStorage.getItem(cacheKey(language,section,part));
       const parsed=raw ? JSON.parse(raw) : null;
-      return parsed && parsed.version===11 &&
+      return parsed && parsed.version===12 &&
         Number.isInteger(parsed.part_count) && parsed.part_count>=1 &&
         parsed.translations && typeof parsed.translations==="object" &&
         !Array.isArray(parsed.translations) ? parsed : null;
     }catch(_){return null;}
   }
-  function saveTranslationCache(language, section, part, count, translations) {
+  function saveTranslationCache(language, section, part, count, translations, backend) {
     try{
       localStorage.setItem(cacheKey(language,section,part),
-        JSON.stringify({version:11,part_count:count,translations}));
+        JSON.stringify({version:12,part_count:count,backend,translations}));
     }catch(_){/* Storage is optional. The current UI still gets translated. */}
   }
   function applyRemoteTranslations(language,values) {
@@ -602,14 +602,19 @@
     const controller=new AbortController();
     sectionControllers.set(requestKey,controller);
     let hasIssues=false;
+    let backendHint=window.AlenazTranslationBackend||"openai";
     if(section==="core" && settings.language===language)translationStatus("loading");
 
     async function loadPart(part) {
       // Previously successful chunks stay cached even when the user presses
       // Retry; incomplete chunks are never cached, so only those reload.
       const cached=readTranslationCache(language,section,part);
-      if(cached && applyRemoteTranslations(language,cached.translations))
+      if(cached && (!window.AlenazTranslationBackend ||
+                     cached.backend===window.AlenazTranslationBackend) &&
+         applyRemoteTranslations(language,cached.translations)){
+        backendHint=cached.backend||backendHint;
         return cached.part_count;
+      }
       if(controller.signal.aborted)return null;
       try{
         const response=await fetch("/api/ui_translations",{
@@ -624,8 +629,9 @@
            !Number.isInteger(data.part_count) || data.part_count<1 ||
            !applyRemoteTranslations(language,data.translations))
           throw new Error("Invalid translation chunk");
+        backendHint=data.translation_backend||backendHint;
         if(data.complete===true)
-          saveTranslationCache(language,section,part,data.part_count,data.translations);
+          saveTranslationCache(language,section,part,data.part_count,data.translations,backendHint);
         else hasIssues=true; // Keep partial copy visible, offer a retry.
         return data.part_count;
       }catch(error){
@@ -640,10 +646,12 @@
       if(!Number.isInteger(partCount) || partCount<1 || partCount>24){
         hasIssues=true;
       }else{
-        // Limit concurrency to keep the language service and browser responsive.
-        for(let first=1;first<partCount;first+=3){
+        // One local translation at a time avoids overloading an 8 GB Mac.
+        // Keep the faster batching for the already-configured cloud provider.
+        const batchSize=backendHint==="ollama"?1:3;
+        for(let first=1;first<partCount;first+=batchSize){
           if(controller.signal.aborted)return;
-          const indexes=Array.from({length:Math.min(3,partCount-first)},(_,i)=>first+i);
+          const indexes=Array.from({length:Math.min(batchSize,partCount-first)},(_,i)=>first+i);
           await Promise.all(indexes.map(index=>loadPart(index)));
         }
       }
